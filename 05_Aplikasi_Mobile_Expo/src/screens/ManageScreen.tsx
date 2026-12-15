@@ -288,6 +288,7 @@ export const ManageScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: theme.bgCanvas }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
       {/* Segmented Navigation */}
       <View
@@ -907,7 +908,12 @@ export const ManageScreen: React.FC = () => {
       )}
 
       {/* MODAL CRUD MENU */}
-      <Modal visible={isProductModalVisible} transparent animationType="fade">
+      <Modal
+        visible={isProductModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsProductModalVisible(false)}
+      >
         <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
           <View
             style={[
@@ -1011,7 +1017,12 @@ export const ManageScreen: React.FC = () => {
       </Modal>
 
       {/* MODAL CRUD BAHAN */}
-      <Modal visible={isIngModalVisible} transparent animationType="fade">
+      <Modal
+        visible={isIngModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsIngModalVisible(false)}
+      >
         <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
           <View
             style={[
@@ -1111,7 +1122,12 @@ export const ManageScreen: React.FC = () => {
       </Modal>
 
       {/* MODAL CRUD STAF */}
-      <Modal visible={isStaffModalVisible} transparent animationType="fade">
+      <Modal
+        visible={isStaffModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsStaffModalVisible(false)}
+      >
         <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
           <View
             style={[

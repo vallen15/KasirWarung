@@ -327,7 +327,12 @@ export const KdsScreen: React.FC = () => {
       )}
 
       {/* Modal Preview Tiket Dapur (Kitchen Checker) */}
-      <Modal visible={Boolean(checkerOrder)} transparent animationType="fade">
+      <Modal
+        visible={Boolean(checkerOrder)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCheckerOrder(null)}
+      >
         <View style={[styles.modalOverlay, { backgroundColor: theme.overlay }]}>
           <View style={styles.checkerPaper}>
             <Text style={styles.checkerBrand}>TIKET DAPUR (KITCHEN CHECKER)</Text>

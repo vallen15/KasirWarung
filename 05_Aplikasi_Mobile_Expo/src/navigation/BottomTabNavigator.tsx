@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { PosScreen } from '../screens/PosScreen';
 import { KdsScreen } from '../screens/KdsScreen';
@@ -16,6 +17,8 @@ const Tab = createBottomTabNavigator();
 
 export const BottomTabNavigator: React.FC = () => {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 6);
   const activeStaff = useAuthStore((s) => s.activeStaff);
   const authStaff = useAuthStore((s) => s.authStaff);
   const role = activeStaff?.role ?? authStaff?.role ?? 'cashier';
@@ -42,6 +45,8 @@ export const BottomTabNavigator: React.FC = () => {
           {
             backgroundColor: theme.tabBarBg,
             borderTopColor: theme.borderSubtle,
+            height: 54 + bottomPadding,
+            paddingBottom: bottomPadding,
           },
         ],
         tabBarActiveTintColor: theme.accent,

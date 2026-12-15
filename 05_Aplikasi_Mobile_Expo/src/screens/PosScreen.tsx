@@ -347,6 +347,7 @@ export const PosScreen: React.FC = () => {
         style={styles.container}
         contentContainerStyle={[styles.content, { paddingBottom: totalItems > 0 ? 105 : 28 }]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {!shift.isOpen && (
           <View

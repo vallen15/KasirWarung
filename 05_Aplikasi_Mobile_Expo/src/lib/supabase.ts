@@ -1,4 +1,5 @@
 import 'react-native-url-polyfill/auto';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 
@@ -9,7 +10,7 @@ const supabasePublishableKey =
   (process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '').trim() ||
   'sb_publishable_lafEeaEp6WnKadOHjYMPSQ_deMpeKlq';
 
-const isSSR = typeof window === 'undefined';
+const isSSR = Platform.OS === 'web' && typeof window === 'undefined';
 
 const ExpoStorageAdapter = {
   getItem: (key: string) => {

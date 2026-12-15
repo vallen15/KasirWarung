@@ -37,7 +37,7 @@ export const ZReportThermalModal: React.FC<ZReportThermalModalProps> = ({
   if (!data) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
         <View style={styles.card}>
           <ScrollView

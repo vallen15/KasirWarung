@@ -93,6 +93,10 @@ export default function App() {
   }, [store?.id]);
 
   const handlePressHeaderShift = () => {
+    const currentRole =
+      useAuthStore.getState().activeStaff?.role ??
+      useAuthStore.getState().authStaff?.role;
+    if (currentRole === 'kitchen') return;
     if (navigationRef.isReady()) {
       navigationRef.navigate('Shift Kasir');
     }

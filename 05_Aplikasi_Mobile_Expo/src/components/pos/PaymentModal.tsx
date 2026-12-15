@@ -148,7 +148,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCloseAll}>
       <View style={[styles.modalOverlay, { backgroundColor: theme.overlay }]}>
         <View
           style={[
@@ -157,7 +157,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           ]}
         >
           {!isReceiptVisible ? (
-            <ScrollView style={{ maxHeight: 580 }} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={{ maxHeight: 580 }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
               <View style={styles.contentBox}>
                 <View style={[styles.header, { borderBottomColor: theme.borderSubtle }]}>
                   <Text

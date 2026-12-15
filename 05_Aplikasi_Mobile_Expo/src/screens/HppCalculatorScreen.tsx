@@ -130,6 +130,7 @@ export const HppCalculatorScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: theme.bgCanvas }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
       <View
         style={[
@@ -503,7 +504,12 @@ export const HppCalculatorScreen: React.FC = () => {
       />
 
       {/* Modal Tambah Bahan yang Sudah Ada di Gudang ke Resep */}
-      <Modal visible={isAttachModalVisible} transparent animationType="fade">
+      <Modal
+        visible={isAttachModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsAttachModalVisible(false)}
+      >
         <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
           <View
             style={[

@@ -115,6 +115,7 @@ export const ShiftScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: theme.bgCanvas }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
       <View
         style={[

@@ -100,7 +100,7 @@ export const AddIngredientModal: React.FC<AddIngredientModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
         <View
           style={[
@@ -127,7 +127,11 @@ export const AddIngredientModal: React.FC<AddIngredientModalProps> = ({
             </Pressable>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            style={{ maxHeight: 460 }}
+            keyboardShouldPersistTaps="handled"
+          >
             {errorMessage ? (
               <View
                 style={[
