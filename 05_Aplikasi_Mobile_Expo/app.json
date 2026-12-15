@@ -24,6 +24,12 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "20affa0d-ed23-40f7-8e93-37b266c4c082"
+      }
+    },
+    "owner": "vallen15"
   }
 }
