@@ -1,0 +1,26 @@
+# Skrip Otomasi Maestro - Fokus 2: Manajemen Antrean Pesanan Aktif Dapur (KDS Multi-Dapur)
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
+appId: com.bytestorm.warungpos
+---
+- launchApp
+- tapOn: "Ayam Geprek Sambal Bawang"
+- tapOn: "Buka Keranjang Pesanan"
+- tapOn:
+    id: "btn-pay-and-send"
+- assertVisible: "Pembayaran Pesanan"
+- tapOn: "Uang Pas"
+- tapOn:
+    id: "btn-confirm-payment"
+- assertVisible: "Tersimpan di Supabase Cloud & Terkirim ke Dapur!"
+- tapOn:
+    id: "btn-close-receipt"
+# Verifikasi Antrean Dapur KDS (FIFO & Transisi Status AC-2.3)
+- tapOn: "Antrean Dapur"
+- assertVisible: "Antrean Pesanan Dapur Aktif"
+- tapOn: "Dapur Makanan"
+- tapOn: "Semua Stasiun"
+- tapOn: "Mulai Memasak ➔"
+- assertVisible: "Sedang Dimasak"
+- tapOn: "Tandai Siap Saji ✓"
+- assertVisible: "Siap Saji"
+- tapOn: "Pesanan Selesai / Disajikan ✓"

@@ -1,0 +1,379 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Modal,
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useSecurityStore } from '../../store/useSecurityStore';
+import { useTheme } from '../../hooks/useTheme';
+import { StaffMember, StaffRole } from '../../types/auth.types';
+import { VirtualKeypad } from '../common/VirtualKeypad';
+
+interface StaffSwitchModalProps {
+  visible: boolean;
+  onClose: () => void;
+}
+
+const ROLE_LABELS: Record<StaffRole, { label: string; icon: any }> = {
+  owner: { label: 'Owner / Admin', icon: 'shield-checkmark-outline' },
+  cashier: { label: 'Kasir', icon: 'cart-outline' },
+  kitchen: { label: 'Dapur / Koki', icon: 'restaurant-outline' },
+};
+
+export const StaffSwitchModal: React.FC<StaffSwitchModalProps> = ({
+  visible,
+  onClose,
+}) => {
+  const theme = useTheme();
+  const {
+    store,
+    staffList,
+    authStaff,
+    activeStaff,
+    setActiveStaffDirect,
+    setPinLocked,
+    signOut,
+  } = useAuthStore();
+  const { verifyStaffPinWithLockout, getRemainingLockoutSeconds } = useSecurityStore();
+
+  const [selectedTarget, setSelectedTarget] = useState<StaffMember | null>(null);
+  const [pinInput, setPinInput] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [lockoutSec, setLockoutSec] = useState(0);
+
+  const activeList = staffList.filter((s) => s.isActive);
+  const authRole = authStaff?.role ?? 'cashier';
+
+  useEffect(() => {
+    if (visible) {
+      setSelectedTarget(null);
+      setPinInput('');
+      setErrorMsg('');
+      setLockoutSec(getRemainingLockoutSeconds());
+    }
+  }, [visible]);
+
+  useEffect(() => {
+    if (lockoutSec <= 0) return;
+    const interval = setInterval(() => {
+      setLockoutSec((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setErrorMsg('');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [lockoutSec]);
+
+  const handleSelectStaff = (staff: StaffMember) => {
+    setErrorMsg('');
+    if (staff.id === activeStaff?.id) {
+      onClose();
+      return;
+    }
+
+    if (authRole !== 'owner' && staff.role === 'owner') {
+      setErrorMsg('Akun login saat ini bukan Owner. Masuk dengan akun Owner untuk akses penuh.');
+      return;
+    }
+
+    const needsPin = activeStaff?.role !== 'owner' || staff.role === 'owner';
+    if (!needsPin) {
+      setActiveStaffDirect(staff);
+      onClose();
+      return;
+    }
+
+    setSelectedTarget(staff);
+    setPinInput('');
+  };
+
+  const handleDigit = async (digit: string) => {
+    if (!selectedTarget || lockoutSec > 0 || pinInput.length >= 4) return;
+    const nextPin = pinInput + digit;
+    setPinInput(nextPin);
+
+    if (nextPin.length === 4) {
+      const res = await verifyStaffPinWithLockout({
+        storeId: store?.id,
+        inputPin: nextPin,
+        staffList,
+        targetStaffId: selectedTarget.id,
+        actionName: `Ganti Staf ke ${selectedTarget.fullName} (${selectedTarget.role.toUpperCase()})`,
+      });
+
+      if (res.success && res.matchedStaff) {
+        setSelectedTarget(null);
+        setPinInput('');
+        setErrorMsg('');
+        setActiveStaffDirect(res.matchedStaff);
+        onClose();
+      } else {
+        setErrorMsg(res.message || 'PIN Salah');
+        if (res.isLocked && res.remainingSeconds) {
+          setLockoutSec(res.remainingSeconds);
+        }
+        setTimeout(() => setPinInput(''), 400);
+      }
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade">
+      <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+          ]}
+        >
+          <View style={[styles.header, { borderBottomColor: theme.borderSubtle }]}>
+            <View>
+              <Text style={[styles.title, { color: theme.textPrimary }]}>
+                Profil Staf & Role Aktif
+              </Text>
+              <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+                {store?.name} • Kode Toko: {store?.storeCode}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => {
+                setSelectedTarget(null);
+                setErrorMsg('');
+                onClose();
+              }}
+              hitSlop={8}
+            >
+              <Ionicons name="close" size={20} color={theme.textSecondary} />
+            </Pressable>
+          </View>
+
+          {errorMsg ? (
+            <View
+              style={[
+                styles.errorBox,
+                { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: theme.dangerText }]}>
+                {errorMsg}
+              </Text>
+            </View>
+          ) : null}
+
+          {selectedTarget ? (
+            <View style={styles.pinBox}>
+              <Text style={[styles.pinPromptTitle, { color: theme.textPrimary }]}>
+                Masukkan PIN untuk {selectedTarget.fullName}
+              </Text>
+              <Text style={[styles.pinPromptSub, { color: theme.textSecondary }]}>
+                Role: {ROLE_LABELS[selectedTarget.role].label}
+              </Text>
+              <VirtualKeypad
+                pinValue={pinInput}
+                isLocked={lockoutSec > 0}
+                lockoutRemaining={lockoutSec}
+                onPressDigit={handleDigit}
+                onPressClear={() => {
+                  setPinInput('');
+                  setErrorMsg('');
+                }}
+                onPressBackspace={() => setPinInput((p) => p.slice(0, -1))}
+              />
+              <Pressable
+                onPress={() => {
+                  setSelectedTarget(null);
+                  setPinInput('');
+                  setErrorMsg('');
+                }}
+                style={[
+                  styles.cancelBtn,
+                  { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+                ]}
+              >
+                <Text style={[styles.cancelText, { color: theme.textSecondary }]}>
+                  Kembali ke Daftar Staf
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <ScrollView style={styles.listScroll} showsVerticalScrollIndicator={false}>
+              {activeList.map((st) => {
+                const isSelected = st.id === activeStaff?.id;
+                const isLockedOwner = authRole !== 'owner' && st.role === 'owner';
+                const meta = ROLE_LABELS[st.role];
+
+                return (
+                  <Pressable
+                    key={st.id}
+                    onPress={() => handleSelectStaff(st)}
+                    style={[
+                      styles.staffRow,
+                      {
+                        backgroundColor: isSelected ? theme.accentSoft : theme.bgSurface,
+                        borderColor: isSelected ? theme.accentBorder : theme.borderSubtle,
+                        opacity: isLockedOwner ? 0.55 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.avatar,
+                        {
+                          backgroundColor: isSelected ? theme.accent : theme.bgElevated,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={meta.icon}
+                        size={18}
+                        color={isSelected ? '#ffffff' : theme.textSecondary}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.staffName, { color: theme.textPrimary }]}>
+                        {st.fullName}
+                      </Text>
+                      <Text style={[styles.staffRole, { color: theme.textSecondary }]}>
+                        {meta.label}
+                        {isLockedOwner ? ' • Perlu Login Owner' : ''}
+                      </Text>
+                    </View>
+                    {isSelected ? (
+                      <View style={[styles.activeBadge, { backgroundColor: theme.accent }]}>
+                        <Text style={styles.activeBadgeText}>Aktif</Text>
+                      </View>
+                    ) : (
+                      <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+
+          <View style={styles.bottomActions}>
+            <Pressable
+              onPress={() => {
+                onClose();
+                setPinLocked(true);
+              }}
+              style={[
+                styles.lockBtn,
+                { backgroundColor: theme.warningSoft, borderColor: theme.warningBorder },
+              ]}
+            >
+              <Ionicons name="lock-closed-outline" size={15} color={theme.warningText} />
+              <Text style={[styles.lockBtnText, { color: theme.warningText }]}>
+                Kunci Layar PIN
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={async () => {
+                onClose();
+                await signOut();
+              }}
+              style={[
+                styles.signOutBtn,
+                { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
+              ]}
+            >
+              <Ionicons name="log-out-outline" size={15} color={theme.dangerText} />
+              <Text style={[styles.signOutText, { color: theme.dangerText }]}>
+                Sign Out
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
+  card: {
+    width: '100%',
+    maxWidth: 400,
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 18,
+    gap: 12,
+    maxHeight: '90%',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    borderBottomWidth: 1,
+    paddingBottom: 10,
+  },
+  title: { fontSize: 15, fontWeight: '800' },
+  subtitle: { fontSize: 11, marginTop: 2 },
+  errorBox: { borderWidth: 1, borderRadius: 10, padding: 8 },
+  errorText: { fontSize: 11, fontWeight: '700' },
+  listScroll: { maxHeight: 260 },
+  staffRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  staffName: { fontSize: 13, fontWeight: '700' },
+  staffRole: { fontSize: 10, marginTop: 1 },
+  activeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  activeBadgeText: { color: '#ffffff', fontSize: 10, fontWeight: '800' },
+  pinBox: { gap: 4, alignItems: 'center' },
+  pinPromptTitle: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  pinPromptSub: { fontSize: 11, textAlign: 'center' },
+  cancelBtn: {
+    width: '100%',
+    borderWidth: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  cancelText: { fontSize: 12, fontWeight: '700' },
+  bottomActions: { flexDirection: 'row', gap: 8 },
+  lockBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  lockBtnText: { fontSize: 11, fontWeight: '800' },
+  signOutBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  signOutText: { fontSize: 11, fontWeight: '800' },
+});

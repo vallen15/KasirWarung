@@ -1,0 +1,193 @@
+import React from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../hooks/useTheme';
+
+interface VirtualKeypadProps {
+  pinValue: string;
+  isLocked?: boolean;
+  lockoutRemaining?: number;
+  onPressDigit: (digit: string) => void;
+  onPressClear: () => void;
+  onPressBackspace: () => void;
+}
+
+export const VirtualKeypad: React.FC<VirtualKeypadProps> = ({
+  pinValue,
+  isLocked = false,
+  lockoutRemaining = 0,
+  onPressDigit,
+  onPressClear,
+  onPressBackspace,
+}) => {
+  const theme = useTheme();
+  const keys = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    ['C', '0', 'DEL'],
+  ];
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.dotsContainer}>
+        {[0, 1, 2, 3].map((idx) => {
+          const isFilled = idx < pinValue.length;
+          return (
+            <View
+              key={idx}
+              style={[
+                styles.dot,
+                isFilled
+                  ? {
+                      backgroundColor: theme.accent,
+                      borderWidth: 2,
+                      borderColor: theme.accent,
+                      transform: [{ scale: 1.15 }],
+                    }
+                  : {
+                      borderWidth: 2,
+                      borderColor: theme.borderMedium,
+                      backgroundColor: 'transparent',
+                    },
+              ]}
+            />
+          );
+        })}
+      </View>
+
+      {isLocked && (
+        <View
+          style={[
+            styles.lockoutBadge,
+            { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
+          ]}
+        >
+          <Ionicons name="lock-closed" size={14} color={theme.dangerText} />
+          <Text style={[styles.lockoutText, { color: theme.dangerText }]}>
+            Akses Diblokir! Sisa waktu: {lockoutRemaining} detik (AC-3.3)
+          </Text>
+        </View>
+      )}
+
+      <View style={styles.grid}>
+        {keys.map((row, rowIdx) => (
+          <View key={rowIdx} style={styles.row}>
+            {row.map((k) => {
+              const isClear = k === 'C';
+              const isBackspace = k === 'DEL';
+              const isSpecial = isClear || isBackspace;
+
+              return (
+                <Pressable
+                  key={k}
+                  disabled={isLocked}
+                  onPress={() => {
+                    if (isLocked) return;
+                    if (isClear) onPressClear();
+                    else if (isBackspace) onPressBackspace();
+                    else onPressDigit(k);
+                  }}
+                  accessible={true}
+                  accessibilityLabel={isBackspace ? '⌫' : k}
+                  testID={`keypad-btn-${k}`}
+                  style={({ pressed }) => [
+                    styles.keyButton,
+                    {
+                      backgroundColor: pressed
+                        ? theme.accentSoft
+                        : isSpecial
+                        ? theme.bgSurface
+                        : theme.bgElevated,
+                      borderColor: pressed ? theme.accent : theme.borderSubtle,
+                      opacity: isLocked ? 0.35 : 1,
+                    },
+                  ]}
+                >
+                  {isBackspace ? (
+                    <Ionicons
+                      name="backspace-outline"
+                      size={20}
+                      color={isLocked ? theme.textMuted : theme.textSecondary}
+                    />
+                  ) : (
+                    <Text
+                      style={[
+                        styles.keyText,
+                        {
+                          color: isLocked
+                            ? theme.textMuted
+                            : isSpecial
+                            ? theme.textSecondary
+                            : theme.textPrimary,
+                          fontSize: isSpecial ? 16 : 20,
+                        },
+                      ]}
+                    >
+                      {k}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  dotsContainer: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 16,
+    height: 24,
+    alignItems: 'center',
+  },
+  dot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+  lockoutBadge: {
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  lockoutText: {
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  grid: {
+    width: '100%',
+    maxWidth: 280,
+    gap: 10,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  keyButton: {
+    flex: 1,
+    height: 50,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  keyText: {
+    fontWeight: '700',
+  },
+});

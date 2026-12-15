@@ -1,0 +1,26 @@
+# Skrip Otomasi Maestro - Fokus 4: Alur Buka/Tutup Shift Kasir & Rekonsiliasi Z-Report
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
+appId: com.bytestorm.warungpos
+---
+- launchApp
+- tapOn: "Shift Kasir"
+- assertVisible: "Manajemen Shift & Rekonsiliasi Kas"
+# Tutup Shift & Cetak Z-Report (AC-4.3 & AC-4.4)
+- tapOn:
+    id: "btn-close-shift"
+- assertVisible: "LAPORAN TUTUP SHIFT (Z-REPORT)"
+- tapOn:
+    id: "btn-finish-zreport"
+# Buka Shift Baru dengan Modal Awal > 0 (AC-4.1)
+- assertVisible: "Buka Shift Kasir Baru"
+- tapOn:
+    id: "input-cashier-name"
+- eraseText: 30
+- inputText: "Siti Nurhaliza"
+- tapOn:
+    id: "input-initial-cash"
+- eraseText: 15
+- inputText: "200000"
+- tapOn:
+    id: "btn-start-shift"
+- assertVisible: ".*Shift .* Aktif.*"

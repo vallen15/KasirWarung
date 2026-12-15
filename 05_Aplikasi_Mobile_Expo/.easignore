@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+web-build/
+__tests__/
+*.log
+.expo-verify-*
+supabase_schema_deepos.sql

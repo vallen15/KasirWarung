@@ -1,0 +1,1459 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  TextInput,
+  Alert,
+  Modal,
+  Switch,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuthStore } from '../store/useAuthStore';
+import { usePosStore } from '../store/usePosStore';
+import { useInventoryStore } from '../store/useInventoryStore';
+import { useTheme } from '../hooks/useTheme';
+import { ACCENT_PRESETS } from '../constants/theme';
+import { formatCurrency } from '../utils/formatters';
+import { StaffRole, StaffMember } from '../types/auth.types';
+import { Product } from '../types/pos.types';
+import { Ingredient, UnitType } from '../types/inventory.types';
+
+type ManageTab = 'menu' | 'stok' | 'staf' | 'toko';
+
+export const ManageScreen: React.FC = () => {
+  const theme = useTheme();
+  const {
+    store,
+    staffList,
+    colorMode,
+    setColorMode,
+    updateStoreProfile,
+    addStaffMember,
+    updateStaffMember,
+    deleteStaffMember,
+  } = useAuthStore();
+
+  const {
+    products,
+    categories,
+    tables,
+    addCategory,
+    deleteCategory,
+    addTable,
+    deleteTable,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+  } = usePosStore();
+
+  const {
+    inventory,
+    addNewIngredient,
+    updateIngredient,
+    deleteIngredient,
+    restockSingle,
+    ensureRecipeForProduct,
+    removeRecipeForProduct,
+  } = useInventoryStore();
+
+  const [tab, setTab] = useState<ManageTab>('menu');
+
+  // Menu & Category & Table Modal States
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newTableName, setNewTableName] = useState('');
+  const [isProductModalVisible, setIsProductModalVisible] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [prodName, setProdName] = useState('');
+  const [prodPrice, setProdPrice] = useState('');
+  const [prodCategory, setProdCategory] = useState('');
+  const [prodDesc, setProdDesc] = useState('');
+  const [prodImg, setProdImg] = useState('');
+
+  // Ingredient Modal States
+  const [isIngModalVisible, setIsIngModalVisible] = useState(false);
+  const [editingIng, setEditingIng] = useState<Ingredient | null>(null);
+  const [ingName, setIngName] = useState('');
+  const [ingUnit, setIngUnit] = useState<UnitType>('g');
+  const [ingCost, setIngCost] = useState('');
+  const [ingStock, setIngStock] = useState('');
+
+  // Staff Modal States
+  const [isStaffModalVisible, setIsStaffModalVisible] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
+  const [staffName, setStaffName] = useState('');
+  const [staffRole, setStaffRole] = useState<StaffRole>('cashier');
+  const [staffPin, setStaffPin] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+
+  // Store Settings Form States
+  const [storeName, setStoreName] = useState(store?.name || '');
+  const [storeTagline, setStoreTagline] = useState(store?.tagline || '');
+  const [storeInitials, setStoreInitials] = useState(store?.logoInitials || 'WP');
+  const [storeAddress, setStoreAddress] = useState(store?.address || '');
+  const [storePhone, setStorePhone] = useState(store?.phone || '');
+  const [storeTax, setStoreTax] = useState(String(store?.taxRate ?? 10));
+  const [storeNmid, setStoreNmid] = useState(store?.qrisNmid || '');
+
+  if (!store) return null;
+
+  const openNewProductModal = () => {
+    setEditingProduct(null);
+    setProdName('');
+    setProdPrice('');
+    setProdCategory(categories[0]?.name || 'Makanan');
+    setProdDesc('');
+    setProdImg('');
+    setIsProductModalVisible(true);
+  };
+
+  const openEditProductModal = (p: Product) => {
+    setEditingProduct(p);
+    setProdName(p.name);
+    setProdPrice(String(p.price));
+    setProdCategory(p.category);
+    setProdDesc(p.description || '');
+    setProdImg(p.imageUrl || '');
+    setIsProductModalVisible(true);
+  };
+
+  const handleSaveProduct = async () => {
+    const priceNum = parseFloat(prodPrice);
+    const catObj = categories.find((c) => c.name === prodCategory);
+    if (editingProduct) {
+      const res = await updateProduct(store.id, editingProduct.id, {
+        name: prodName,
+        price: priceNum,
+        categoryId: catObj?.id || null,
+        categoryName: prodCategory || 'Makanan',
+        description: prodDesc,
+        imageUrl: prodImg || null,
+      });
+      if (!res.success) {
+        Alert.alert('Gagal', res.message || 'Periksa data menu');
+        return;
+      }
+      ensureRecipeForProduct({
+        menuId: editingProduct.id,
+        menuName: prodName.trim(),
+        sellingPrice: priceNum,
+      });
+    } else {
+      const res = await addProduct(store.id, {
+        name: prodName,
+        price: priceNum,
+        categoryId: catObj?.id || null,
+        categoryName: prodCategory || 'Makanan',
+        description: prodDesc,
+        imageUrl: prodImg,
+      });
+      if (!res.success) {
+        Alert.alert('Gagal', res.message || 'Periksa data menu');
+        return;
+      }
+      if (res.product) {
+        ensureRecipeForProduct({
+          menuId: res.product.id,
+          menuName: res.product.name,
+          sellingPrice: res.product.price,
+        });
+      }
+    }
+    setIsProductModalVisible(false);
+  };
+
+  const openNewIngModal = () => {
+    setEditingIng(null);
+    setIngName('');
+    setIngUnit('g');
+    setIngCost('50');
+    setIngStock('1000');
+    setIsIngModalVisible(true);
+  };
+
+  const openEditIngModal = (ing: Ingredient) => {
+    setEditingIng(ing);
+    setIngName(ing.name);
+    setIngUnit(ing.unit);
+    setIngCost(String(ing.cost));
+    setIngStock(String(ing.stock));
+    setIsIngModalVisible(true);
+  };
+
+  const handleSaveIng = async () => {
+    const cost = parseFloat(ingCost);
+    const stock = parseFloat(ingStock);
+    if (editingIng) {
+      const res = await updateIngredient(store.id, editingIng.id, {
+        name: ingName,
+        unit: ingUnit,
+        cost,
+        stock,
+      });
+      if (!res.success) {
+        Alert.alert('Gagal', res.message || 'Cek input bahan');
+        return;
+      }
+    } else {
+      const res = await addNewIngredient({
+        storeId: store.id,
+        name: ingName,
+        unit: ingUnit,
+        cost,
+        stock,
+      });
+      if (!res.success) {
+        Alert.alert('Gagal', res.message || 'Cek input bahan');
+        return;
+      }
+    }
+    setIsIngModalVisible(false);
+  };
+
+  const openNewStaffModal = () => {
+    setEditingStaff(null);
+    setStaffName('');
+    setStaffRole('cashier');
+    setStaffPin('');
+    setStaffEmail('');
+    setIsStaffModalVisible(true);
+  };
+
+  const openEditStaffModal = (st: StaffMember) => {
+    setEditingStaff(st);
+    setStaffName(st.fullName);
+    setStaffRole(st.role);
+    setStaffPin(st.pinCode);
+    setStaffEmail(st.email || '');
+    setIsStaffModalVisible(true);
+  };
+
+  const handleSaveStaff = async () => {
+    if (editingStaff) {
+      const res = await updateStaffMember(editingStaff.id, {
+        fullName: staffName,
+        role: staffRole,
+        pinCode: staffPin,
+        email: staffEmail,
+      });
+      if (!res.success) {
+        Alert.alert('Gagal', res.message || 'Periksa data staf');
+        return;
+      }
+    } else {
+      const res = await addStaffMember({
+        fullName: staffName,
+        role: staffRole,
+        pinCode: staffPin,
+        email: staffEmail,
+      });
+      if (!res.success) {
+        Alert.alert('Gagal', res.message || 'Periksa data staf');
+        return;
+      }
+      Alert.alert(
+        'Staf Baru Berhasil Ditambahkan',
+        `Nama: ${staffName.trim()}\nRole: ${staffRole.toUpperCase()}\nKode Toko: ${store.storeCode}\nPIN 4-Digit: ${staffPin.trim()}\n\nStaf bisa langsung ganti akun di perangkat ini via PIN, atau login di HP sendiri lewat tab "Gabung Staf" dengan Kode Toko & PIN di atas.`
+      );
+    }
+    setIsStaffModalVisible(false);
+  };
+
+  const handleSaveStoreSettings = async () => {
+    const taxNum = parseFloat(storeTax);
+    if (isNaN(taxNum) || taxNum < 0 || taxNum > 100) {
+      Alert.alert('Validasi', 'Pajak PB1 harus antara 0 - 100%');
+      return;
+    }
+    const res = await updateStoreProfile({
+      name: storeName,
+      tagline: storeTagline,
+      logoInitials: storeInitials,
+      address: storeAddress,
+      phone: storePhone,
+      taxRate: taxNum,
+      qrisNmid: storeNmid,
+    });
+    if (res.success) {
+      Alert.alert('Tersimpan', 'Profil warung & pengaturan berhasil diperbarui.');
+    } else {
+      Alert.alert('Gagal', res.message || 'Gagal menyimpan');
+    }
+  };
+
+  return (
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.bgCanvas }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Segmented Navigation */}
+      <View
+        style={[
+          styles.tabBar,
+          { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+        ]}
+      >
+        {(
+          [
+            { id: 'menu', label: 'Menu & Meja', icon: 'fast-food-outline' },
+            { id: 'stok', label: 'Bahan', icon: 'cube-outline' },
+            { id: 'staf', label: 'Staf & PIN', icon: 'people-outline' },
+            { id: 'toko', label: 'Toko & Tema', icon: 'color-palette-outline' },
+          ] as { id: ManageTab; label: string; icon: any }[]
+        ).map((t) => {
+          const active = tab === t.id;
+          return (
+            <Pressable
+              key={t.id}
+              onPress={() => setTab(t.id)}
+              style={[
+                styles.tabBtn,
+                { backgroundColor: active ? theme.accent : 'transparent' },
+              ]}
+            >
+              <Ionicons
+                name={t.icon}
+                size={14}
+                color={active ? '#ffffff' : theme.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: active ? '#ffffff' : theme.textSecondary },
+                ]}
+              >
+                {t.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* TAB 1: MENU, KATEGORI & MEJA */}
+      {tab === 'menu' && (
+        <>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+            ]}
+          >
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+                Daftar Menu ({products.length})
+              </Text>
+              <Pressable
+                onPress={openNewProductModal}
+                style={[styles.addSmallBtn, { backgroundColor: theme.accent }]}
+              >
+                <Ionicons name="add" size={14} color="#fff" />
+                <Text style={styles.addSmallBtnText}>Menu Baru</Text>
+              </Pressable>
+            </View>
+
+            {products.map((p) => (
+              <View
+                key={p.id}
+                style={[
+                  styles.itemRow,
+                  { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+                    {p.name}
+                  </Text>
+                  <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+                    {p.category} • {formatCurrency(p.price)}
+                    {p.isAvailable === false ? ' • Nonaktif' : ''}
+                  </Text>
+                </View>
+                <View style={styles.rowActions}>
+                  <Pressable
+                    onPress={() =>
+                      updateProduct(store.id, p.id, {
+                        isAvailable: p.isAvailable === false,
+                      })
+                    }
+                    style={[
+                      styles.iconActionBtn,
+                      { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+                    ]}
+                  >
+                    <Ionicons
+                      name={p.isAvailable === false ? 'eye-off-outline' : 'eye-outline'}
+                      size={14}
+                      color={p.isAvailable === false ? theme.dangerText : theme.accentText}
+                    />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => openEditProductModal(p)}
+                    style={[
+                      styles.iconActionBtn,
+                      { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+                    ]}
+                  >
+                    <Ionicons name="create-outline" size={14} color={theme.infoText} />
+                  </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      Alert.alert('Hapus Menu', `Hapus "${p.name}"?`, [
+                        { text: 'Batal', style: 'cancel' },
+                        {
+                          text: 'Hapus',
+                          style: 'destructive',
+                          onPress: async () => {
+                          const res = await deleteProduct(store.id, p.id);
+                          if (res.success) removeRecipeForProduct(p.id);
+                        },
+                        },
+                      ])
+                    }
+                    style={[
+                      styles.iconActionBtn,
+                      { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
+                    ]}
+                  >
+                    <Ionicons name="trash-outline" size={14} color={theme.dangerText} />
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          {/* Kategori */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+            ]}
+          >
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+              Kategori Menu ({categories.length})
+            </Text>
+            <View style={styles.inlineAddRow}>
+              <TextInput
+                style={[
+                  styles.inlineInput,
+                  {
+                    backgroundColor: theme.bgInput,
+                    borderColor: theme.borderMedium,
+                    color: theme.textPrimary,
+                  },
+                ]}
+                value={newCategoryName}
+                onChangeText={setNewCategoryName}
+                placeholder="Tambah kategori (cth: Snack)"
+                placeholderTextColor={theme.textMuted}
+              />
+              <Pressable
+                onPress={async () => {
+                  const res = await addCategory(store.id, newCategoryName);
+                  if (res.success) setNewCategoryName('');
+                  else if (res.message) Alert.alert('Gagal', res.message);
+                }}
+                style={[styles.inlineBtn, { backgroundColor: theme.accent }]}
+              >
+                <Text style={styles.inlineBtnText}>Tambah</Text>
+              </Pressable>
+            </View>
+            <View style={styles.chipsWrap}>
+              {categories.map((c) => (
+                <View
+                  key={c.id}
+                  style={[
+                    styles.tagChip,
+                    { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+                  ]}
+                >
+                  <Text style={[styles.tagChipText, { color: theme.textPrimary }]}>
+                    {c.name}
+                  </Text>
+                  <Pressable onPress={() => deleteCategory(store.id, c.id)}>
+                    <Ionicons name="close-circle" size={14} color={theme.danger} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* Meja */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+            ]}
+          >
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+              Daftar Meja & Takeaway ({tables.length})
+            </Text>
+            <View style={styles.inlineAddRow}>
+              <TextInput
+                style={[
+                  styles.inlineInput,
+                  {
+                    backgroundColor: theme.bgInput,
+                    borderColor: theme.borderMedium,
+                    color: theme.textPrimary,
+                  },
+                ]}
+                value={newTableName}
+                onChangeText={setNewTableName}
+                placeholder="Nama meja (cth: Meja 06 / VIP)"
+                placeholderTextColor={theme.textMuted}
+              />
+              <Pressable
+                onPress={async () => {
+                  const res = await addTable(
+                    store.id,
+                    newTableName,
+                    newTableName.toLowerCase().includes('takeaway')
+                  );
+                  if (res.success) setNewTableName('');
+                  else if (res.message) Alert.alert('Gagal', res.message);
+                }}
+                style={[styles.inlineBtn, { backgroundColor: theme.accent }]}
+              >
+                <Text style={styles.inlineBtnText}>Tambah</Text>
+              </Pressable>
+            </View>
+            <View style={styles.chipsWrap}>
+              {tables.map((t) => (
+                <View
+                  key={t.id}
+                  style={[
+                    styles.tagChip,
+                    { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+                  ]}
+                >
+                  <Text style={[styles.tagChipText, { color: theme.textPrimary }]}>
+                    {t.name}
+                  </Text>
+                  <Pressable onPress={() => deleteTable(store.id, t.id)}>
+                    <Ionicons name="close-circle" size={14} color={theme.danger} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          </View>
+        </>
+      )}
+
+      {/* TAB 2: BAHAN BAKU */}
+      {tab === 'stok' && (
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+          ]}
+        >
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+              Gudang Bahan Baku ({Object.keys(inventory).length})
+            </Text>
+            <Pressable
+              onPress={openNewIngModal}
+              style={[styles.addSmallBtn, { backgroundColor: theme.accent }]}
+            >
+              <Ionicons name="add" size={14} color="#fff" />
+              <Text style={styles.addSmallBtnText}>Bahan Baru</Text>
+            </Pressable>
+          </View>
+
+          {Object.values(inventory).map((ing) => (
+            <View
+              key={ing.id}
+              style={[
+                styles.itemRow,
+                { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+                  {ing.name}
+                </Text>
+                <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+                  Stok: {ing.stock} {ing.unit} • Harga: {formatCurrency(ing.cost)}/{ing.unit}
+                </Text>
+              </View>
+              <View style={styles.rowActions}>
+                <Pressable
+                  onPress={() => restockSingle(store.id, ing.id, 500)}
+                  style={[
+                    styles.iconActionBtn,
+                    { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder },
+                  ]}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: theme.accentText }}>
+                    +500
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => openEditIngModal(ing)}
+                  style={[
+                    styles.iconActionBtn,
+                    { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+                  ]}
+                >
+                  <Ionicons name="create-outline" size={14} color={theme.infoText} />
+                </Pressable>
+                <Pressable
+                  onPress={() =>
+                    Alert.alert('Hapus Bahan', `Hapus "${ing.name}" dari gudang & resep?`, [
+                      { text: 'Batal', style: 'cancel' },
+                      {
+                        text: 'Hapus',
+                        style: 'destructive',
+                        onPress: () => deleteIngredient(store.id, ing.id),
+                      },
+                    ])
+                  }
+                  style={[
+                    styles.iconActionBtn,
+                    { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
+                  ]}
+                >
+                  <Ionicons name="trash-outline" size={14} color={theme.dangerText} />
+                </Pressable>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* TAB 3: KARYAWAN & PIN */}
+      {tab === 'staf' && (
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+          ]}
+        >
+          <View
+            style={[
+              styles.storeCodeBanner,
+              { backgroundColor: theme.accentSoft, borderColor: theme.accentBorder },
+            ]}
+          >
+            <View>
+              <Text style={[styles.storeCodeLabel, { color: theme.accentText }]}>
+                KODE TOKO UNTUK LOGIN STAF DI HP LAIN
+              </Text>
+              <Text style={[styles.storeCodeValue, { color: theme.textPrimary }]}>
+                {store.storeCode}
+              </Text>
+            </View>
+            <Ionicons name="key-outline" size={24} color={theme.accentText} />
+          </View>
+
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+              Daftar Staf & Role ({staffList.length})
+            </Text>
+            <Pressable
+              onPress={openNewStaffModal}
+              style={[styles.addSmallBtn, { backgroundColor: theme.accent }]}
+            >
+              <Ionicons name="person-add-outline" size={13} color="#fff" />
+              <Text style={styles.addSmallBtnText}>Tambah Staf</Text>
+            </Pressable>
+          </View>
+
+          {staffList.map((st) => (
+            <View
+              key={st.id}
+              style={[
+                styles.itemRow,
+                { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+                  {st.fullName}
+                </Text>
+                <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+                  Role: {st.role.toUpperCase()} • PIN: {st.pinCode}
+                  {st.email ? ` • ${st.email}` : ''}
+                </Text>
+              </View>
+              <View style={styles.rowActions}>
+                <Pressable
+                  onPress={() => openEditStaffModal(st)}
+                  style={[
+                    styles.iconActionBtn,
+                    { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+                  ]}
+                >
+                  <Ionicons name="create-outline" size={14} color={theme.infoText} />
+                </Pressable>
+                <Pressable
+                  onPress={() =>
+                    Alert.alert('Hapus Staf', `Hapus akses "${st.fullName}"?`, [
+                      { text: 'Batal', style: 'cancel' },
+                      {
+                        text: 'Hapus',
+                        style: 'destructive',
+                        onPress: async () => {
+                          const r = await deleteStaffMember(st.id);
+                          if (!r.success && r.message) Alert.alert('Info', r.message);
+                        },
+                      },
+                    ])
+                  }
+                  style={[
+                    styles.iconActionBtn,
+                    { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
+                  ]}
+                >
+                  <Ionicons name="trash-outline" size={14} color={theme.dangerText} />
+                </Pressable>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* TAB 4: PROFIL WARUNG & TEMA */}
+      {tab === 'toko' && (
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+            Tampilan & Warna Tema
+          </Text>
+
+          <View
+            style={[
+              styles.modeToggleRow,
+              { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+            ]}
+          >
+            <View>
+              <Text style={[styles.itemTitle, { color: theme.textPrimary }]}>
+                Mode Gelap (Dark Mode)
+              </Text>
+              <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
+                Nyaman untuk kasir & dapur di ruangan redup
+              </Text>
+            </View>
+            <Switch
+              value={colorMode === 'dark'}
+              onValueChange={(v) => setColorMode(v ? 'dark' : 'light')}
+              trackColor={{ true: theme.accent, false: theme.borderMedium }}
+            />
+          </View>
+
+          <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+            Pilih Warna Aksen Brand
+          </Text>
+          <View style={styles.accentRow}>
+            {ACCENT_PRESETS.map((preset) => {
+              const selected =
+                store.accentColor.toLowerCase() === preset.hex.toLowerCase();
+              return (
+                <Pressable
+                  key={preset.id}
+                  onPress={() => updateStoreProfile({ accentColor: preset.hex })}
+                  style={[
+                    styles.accentCircle,
+                    {
+                      backgroundColor: preset.hex,
+                      borderColor: selected ? '#ffffff' : 'transparent',
+                      borderWidth: selected ? 3 : 0,
+                    },
+                  ]}
+                >
+                  {selected && <Ionicons name="checkmark" size={16} color="#fff" />}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={[styles.sectionTitle, { color: theme.textPrimary, marginTop: 8 }]}>
+            Profil & Branding Warung
+          </Text>
+
+          <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Nama Warung</Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: theme.bgInput,
+                borderColor: theme.borderMedium,
+                color: theme.textPrimary,
+              },
+            ]}
+            value={storeName}
+            onChangeText={setStoreName}
+          />
+
+          <View style={styles.twoColRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+                Inisial Logo
+              </Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: theme.bgInput,
+                    borderColor: theme.borderMedium,
+                    color: theme.textPrimary,
+                  },
+                ]}
+                value={storeInitials}
+                onChangeText={setStoreInitials}
+                maxLength={3}
+                autoCapitalize="characters"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+                Pajak PB1 (%)
+              </Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: theme.bgInput,
+                    borderColor: theme.borderMedium,
+                    color: theme.textPrimary,
+                  },
+                ]}
+                value={storeTax}
+                onChangeText={setStoreTax}
+                keyboardType="numeric"
+              />
+            </View>
+          </View>
+
+          <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Tagline Struk</Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: theme.bgInput,
+                borderColor: theme.borderMedium,
+                color: theme.textPrimary,
+              },
+            ]}
+            value={storeTagline}
+            onChangeText={setStoreTagline}
+          />
+
+          <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Alamat Warung</Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: theme.bgInput,
+                borderColor: theme.borderMedium,
+                color: theme.textPrimary,
+              },
+            ]}
+            value={storeAddress}
+            onChangeText={setStoreAddress}
+            placeholder="Jl. Merdeka No. 12"
+            placeholderTextColor={theme.textMuted}
+          />
+
+          <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>No. Telepon & NMID QRIS</Text>
+          <View style={styles.twoColRow}>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  flex: 1,
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={storePhone}
+              onChangeText={setStorePhone}
+              placeholder="0812..."
+              placeholderTextColor={theme.textMuted}
+            />
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  flex: 1,
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={storeNmid}
+              onChangeText={setStoreNmid}
+              placeholder="NMID QRIS"
+              placeholderTextColor={theme.textMuted}
+            />
+          </View>
+
+          <Pressable
+            onPress={handleSaveStoreSettings}
+            style={[styles.primarySaveBtn, { backgroundColor: theme.accent }]}
+          >
+            <Text style={styles.primarySaveText}>Simpan Profil & Pengaturan</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* MODAL CRUD MENU */}
+      <Modal visible={isProductModalVisible} transparent animationType="fade">
+        <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+            ]}
+          >
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderSubtle }]}>
+              <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
+                {editingProduct ? 'Edit Menu' : 'Tambah Menu Baru'}
+              </Text>
+              <Pressable onPress={() => setIsProductModalVisible(false)}>
+                <Ionicons name="close" size={20} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Nama Menu</Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={prodName}
+              onChangeText={setProdName}
+              placeholder="Contoh: Soto Ayam Lamongan"
+              placeholderTextColor={theme.textMuted}
+            />
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Harga Jual (Rp)</Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={prodPrice}
+              onChangeText={setProdPrice}
+              keyboardType="numeric"
+              placeholder="20000"
+              placeholderTextColor={theme.textMuted}
+            />
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Kategori</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {categories.map((c) => {
+                  const sel = prodCategory === c.name;
+                  return (
+                    <Pressable
+                      key={c.id}
+                      onPress={() => setProdCategory(c.name)}
+                      style={[
+                        styles.unitPickBtn,
+                        {
+                          backgroundColor: sel ? theme.accent : theme.bgSurface,
+                          borderColor: sel ? theme.accent : theme.borderSubtle,
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: sel ? '#fff' : theme.textSecondary, fontSize: 11, fontWeight: '700' }}>
+                        {c.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </ScrollView>
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>URL Gambar (Opsional)</Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={prodImg}
+              onChangeText={setProdImg}
+              placeholder="https://..."
+              placeholderTextColor={theme.textMuted}
+              autoCapitalize="none"
+            />
+
+            <Pressable
+              onPress={handleSaveProduct}
+              style={[styles.primarySaveBtn, { backgroundColor: theme.accent }]}
+            >
+              <Text style={styles.primarySaveText}>Simpan Menu</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL CRUD BAHAN */}
+      <Modal visible={isIngModalVisible} transparent animationType="fade">
+        <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+            ]}
+          >
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderSubtle }]}>
+              <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
+                {editingIng ? 'Edit Bahan Baku' : 'Tambah Bahan Baku'}
+              </Text>
+              <Pressable onPress={() => setIsIngModalVisible(false)}>
+                <Ionicons name="close" size={20} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Nama Bahan</Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={ingName}
+              onChangeText={setIngName}
+            />
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Satuan</Text>
+            <View style={styles.twoColRow}>
+              {(['g', 'ml', 'pcs', 'kg', 'liter'] as UnitType[]).map((u) => (
+                <Pressable
+                  key={u}
+                  onPress={() => setIngUnit(u)}
+                  style={[
+                    styles.unitPickBtn,
+                    {
+                      flex: 1,
+                      alignItems: 'center',
+                      backgroundColor: ingUnit === u ? theme.accent : theme.bgSurface,
+                      borderColor: ingUnit === u ? theme.accent : theme.borderSubtle,
+                    },
+                  ]}
+                >
+                  <Text style={{ color: ingUnit === u ? '#fff' : theme.textSecondary, fontSize: 11, fontWeight: '700' }}>
+                    {u}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <View style={styles.twoColRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Harga/{ingUnit}</Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: theme.bgInput,
+                      borderColor: theme.borderMedium,
+                      color: theme.textPrimary,
+                    },
+                  ]}
+                  value={ingCost}
+                  onChangeText={setIngCost}
+                  keyboardType="numeric"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Stok ({ingUnit})</Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: theme.bgInput,
+                      borderColor: theme.borderMedium,
+                      color: theme.textPrimary,
+                    },
+                  ]}
+                  value={ingStock}
+                  onChangeText={setIngStock}
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
+
+            <Pressable
+              onPress={handleSaveIng}
+              style={[styles.primarySaveBtn, { backgroundColor: theme.accent }]}
+            >
+              <Text style={styles.primarySaveText}>Simpan Bahan</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL CRUD STAF */}
+      <Modal visible={isStaffModalVisible} transparent animationType="fade">
+        <View style={[styles.overlay, { backgroundColor: theme.overlay }]}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: theme.bgCard, borderColor: theme.borderSubtle },
+            ]}
+          >
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderSubtle }]}>
+              <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
+                {editingStaff ? 'Edit Staf' : 'Tambah Staf Baru'}
+              </Text>
+              <Pressable onPress={() => setIsStaffModalVisible(false)}>
+                <Ionicons name="close" size={20} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Nama Lengkap</Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={staffName}
+              onChangeText={setStaffName}
+              placeholder="Contoh: Budi Kasir"
+              placeholderTextColor={theme.textMuted}
+            />
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Role Akses</Text>
+            <View style={styles.twoColRow}>
+              {(
+                [
+                  { id: 'cashier', label: 'Kasir' },
+                  { id: 'kitchen', label: 'Dapur' },
+                  { id: 'owner', label: 'Owner' },
+                ] as { id: StaffRole; label: string }[]
+              ).map((r) => (
+                <Pressable
+                  key={r.id}
+                  onPress={() => setStaffRole(r.id)}
+                  style={[
+                    styles.unitPickBtn,
+                    {
+                      flex: 1,
+                      alignItems: 'center',
+                      backgroundColor: staffRole === r.id ? theme.accent : theme.bgSurface,
+                      borderColor: staffRole === r.id ? theme.accent : theme.borderSubtle,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: staffRole === r.id ? '#fff' : theme.textSecondary,
+                      fontSize: 11,
+                      fontWeight: '700',
+                    }}
+                  >
+                    {r.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>PIN 4 Digit</Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={staffPin}
+              onChangeText={setStaffPin}
+              keyboardType="numeric"
+              maxLength={4}
+              placeholder="1111"
+              placeholderTextColor={theme.textMuted}
+            />
+
+            <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+              Email Staf (Opsional, untuk login di HP lain)
+            </Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.bgInput,
+                  borderColor: theme.borderMedium,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={staffEmail}
+              onChangeText={setStaffEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              placeholder="kasir@warung.com"
+              placeholderTextColor={theme.textMuted}
+            />
+
+            <Pressable
+              onPress={handleSaveStaff}
+              style={[styles.primarySaveBtn, { backgroundColor: theme.accent }]}
+            >
+              <Text style={styles.primarySaveText}>Simpan Staf</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    padding: 14,
+    gap: 12,
+    paddingBottom: 40,
+    maxWidth: 800,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  tabText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  card: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    gap: 10,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  addSmallBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  addSmallBtnText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  itemRow: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  itemTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  itemSub: {
+    fontSize: 10,
+    marginTop: 2,
+  },
+  rowActions: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  iconActionBtn: {
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineAddRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  inlineInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    fontSize: 12,
+  },
+  inlineBtn: {
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineBtnText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  tagChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  tagChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  storeCodeBanner: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  storeCodeLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  storeCodeValue: {
+    fontSize: 20,
+    fontWeight: '900',
+    fontFamily: 'monospace',
+    letterSpacing: 3,
+    marginTop: 2,
+  },
+  modeToggleRow: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  accentRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  accentCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fieldLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 12,
+  },
+  twoColRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  primarySaveBtn: {
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  primarySaveText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 400,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    gap: 8,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    paddingBottom: 8,
+    marginBottom: 4,
+  },
+  modalTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  unitPickBtn: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+});

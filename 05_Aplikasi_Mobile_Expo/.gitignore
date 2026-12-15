@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Expo & Build Artifacts
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# Environment variables (keep .env.example)
+.env
+.env.local
+.env.*.local
+
+# Logs & OS files
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+.DS_Store
+Thumbs.db

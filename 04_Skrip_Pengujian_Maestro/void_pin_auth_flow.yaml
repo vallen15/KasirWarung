@@ -1,0 +1,33 @@
+# Skrip Otomasi Maestro - Fokus 3: Otorisasi PIN Karyawan (Void, Salah PIN & Audit Trail)
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
+appId: com.bytestorm.warungpos
+---
+- launchApp
+- tapOn: "Meja 01"
+- tapOn: "Ayam Geprek Sambal Bawang"
+- tapOn: "Buka Keranjang Pesanan"
+- tapOn:
+    id: "btn-void-order"
+- assertVisible: "Otorisasi PIN Supervisor"
+# Negative test: Masukkan PIN salah (AC-3.2)
+- tapOn:
+    id: "keypad-btn-9"
+- tapOn:
+    id: "keypad-btn-9"
+- tapOn:
+    id: "keypad-btn-9"
+- tapOn:
+    id: "keypad-btn-9"
+- assertVisible: ".*PIN Salah.*"
+# Positive test: Masukkan PIN Owner valid 1234 (AC-3.4)
+- tapOn:
+    id: "keypad-btn-C"
+- tapOn:
+    id: "keypad-btn-1"
+- tapOn:
+    id: "keypad-btn-2"
+- tapOn:
+    id: "keypad-btn-3"
+- tapOn:
+    id: "keypad-btn-4"
+- assertVisible: "Otorisasi Disetujui"
