@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, StatusBar, ActivityIndicator, Text } from 'react-native';
+import * as Font from 'expo-font';
+import { Ionicons } from '@expo/vector-icons';
 import {
   NavigationContainer,
   createNavigationContainerRef,
@@ -38,6 +40,11 @@ export default function App() {
 
     async function boot() {
       try {
+        try {
+          await Font.loadAsync(Ionicons.font);
+        } catch {
+          // Font juga sudah tertanam native via plugin expo-font
+        }
         const { data } = await supabase.auth.getSession();
         if (!mounted) return;
         setSession(data.session);

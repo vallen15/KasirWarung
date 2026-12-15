@@ -32,6 +32,7 @@ export const AuthScreen: React.FC = () => {
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Owner onboarding fields
   const [storeName, setStoreName] = useState('Warung Nusantara');
@@ -445,22 +446,38 @@ export const AuthScreen: React.FC = () => {
               />
 
               <Text style={[styles.label, { color: theme.textSecondary }]}>Password</Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: theme.bgInput,
-                    borderColor: theme.borderMedium,
-                    color: theme.textPrimary,
-                  },
-                ]}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                placeholder="Minimal 6 karakter"
-                placeholderTextColor={theme.textMuted}
-              />
+              <View style={styles.passwordWrapper}>
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.passwordInput,
+                    {
+                      backgroundColor: theme.bgInput,
+                      borderColor: theme.borderMedium,
+                      color: theme.textPrimary,
+                    },
+                  ]}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="Minimal 6 karakter"
+                  placeholderTextColor={theme.textMuted}
+                />
+                <Pressable
+                  onPress={() => setShowPassword((prev) => !prev)}
+                  style={styles.eyeToggleBtn}
+                  hitSlop={8}
+                  accessibilityLabel={showPassword ? 'Sembunyikan Password' : 'Lihat Password'}
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={18}
+                    color={theme.textSecondary}
+                  />
+                </Pressable>
+              </View>
 
               {mode === 'register_owner' && (
                 <>
@@ -717,6 +734,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13,
+  },
+  passwordWrapper: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  passwordInput: {
+    paddingRight: 42,
+  },
+  eyeToggleBtn: {
+    position: 'absolute',
+    right: 12,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   switchRow: {
     flexDirection: 'row',
