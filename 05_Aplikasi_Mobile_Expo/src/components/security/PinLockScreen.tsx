@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useSecurityStore } from '../../store/useSecurityStore';
@@ -8,7 +8,7 @@ import { VirtualKeypad } from '../common/VirtualKeypad';
 
 export const PinLockScreen: React.FC = () => {
   const theme = useTheme();
-  const { store, staffList, authStaff, setActiveStaffDirect } = useAuthStore();
+  const { store, staffList, authStaff, setActiveStaffDirect, signOut } = useAuthStore();
   const { verifyStaffPinWithLockout, getRemainingLockoutSeconds } = useSecurityStore();
   const authRole = authStaff?.role ?? 'cashier';
   const eligibleStaff = staffList.filter(
@@ -137,6 +137,8 @@ export const PinLockScreen: React.FC = () => {
     <ScrollView
       style={[styles.container, { backgroundColor: theme.bgCanvas }]}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
     >
       <View
         style={[
@@ -189,6 +191,19 @@ export const PinLockScreen: React.FC = () => {
             </Text>
           ))}
         </View>
+
+        <Pressable
+          onPress={signOut}
+          style={[
+            styles.signOutBtn,
+            { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
+          ]}
+        >
+          <Ionicons name="log-out-outline" size={14} color={theme.dangerText} />
+          <Text style={[styles.signOutText, { color: theme.dangerText }]}>
+            Keluar Akun (Sign Out)
+          </Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -232,4 +247,16 @@ const styles = StyleSheet.create({
   },
   hintTitle: { fontSize: 10, fontWeight: '800', marginBottom: 2 },
   hintItem: { fontSize: 10, fontWeight: '600' },
+  signOutBtn: {
+    width: '100%',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 9,
+    marginTop: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  signOutText: { fontSize: 11, fontWeight: '800' },
 });

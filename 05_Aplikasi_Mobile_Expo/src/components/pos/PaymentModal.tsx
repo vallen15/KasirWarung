@@ -61,7 +61,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [cashGivenText, setCashGivenText] = useState<string>('');
   const [customerName, setCustomerName] = useState<string>('');
-  const [customerPhone, setCustomerPhone] = useState<string>('');
   const [isReceiptVisible, setIsReceiptVisible] = useState<boolean>(false);
   const [receiptSnapshot, setReceiptSnapshot] = useState<PrintableReceipt | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -73,7 +72,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       setReceiptSnapshot(null);
       setMethod('cash');
       setCustomerName('');
-      setCustomerPhone('');
       setIsSubmitting(false);
     }
   }, [visible, total]);
@@ -115,7 +113,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       amountPaid,
       change: finalChange,
       customerName: customerName.trim() || undefined,
-      customerPhone: customerPhone.trim() || undefined,
     });
 
     setIsSubmitting(false);
@@ -138,7 +135,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const handleShareWhatsApp = async () => {
     if (!receiptSnapshot) return;
     const text = buildReceiptText(receiptSnapshot, store);
-    await shareTextOrWhatsApp(text, customerPhone);
+    await shareTextOrWhatsApp(text);
   };
 
   const handleCloseAll = () => {
@@ -278,11 +275,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   </Pressable>
                 </View>
 
-                {/* Data Pelanggan & WhatsApp */}
+                {/* Data Pelanggan (Atas Nama) */}
                 <View style={styles.customerRow}>
-                  <View style={{ flex: 1, gap: 3 }}>
+                  <View style={{ flex: 1, gap: 4 }}>
                     <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
-                      Nama Pelanggan {method === 'debt' ? '(Wajib)' : '(Opsional)'}:
+                      Atas Nama {method === 'debt' ? '(Wajib untuk Piutang)' : '(Opsional)'}:
                     </Text>
                     <TextInput
                       style={[
@@ -296,27 +293,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       ]}
                       value={customerName}
                       onChangeText={setCustomerName}
-                      placeholder="Contoh: Pak Budi"
-                      placeholderTextColor={theme.textMuted}
-                    />
-                  </View>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
-                      No. WhatsApp (Struk):
-                    </Text>
-                    <TextInput
-                      style={[
-                        styles.smallInput,
-                        {
-                          backgroundColor: theme.bgInput,
-                          borderColor: theme.borderMedium,
-                          color: theme.textPrimary,
-                        },
-                      ]}
-                      keyboardType="phone-pad"
-                      value={customerPhone}
-                      onChangeText={setCustomerPhone}
-                      placeholder="0812xxxx"
+                      placeholder="Contoh: Pak Budi / Meja Depan"
                       placeholderTextColor={theme.textMuted}
                     />
                   </View>

@@ -108,22 +108,50 @@ export const VirtualKeypad: React.FC<VirtualKeypadProps> = ({
                   ]}
                 >
                   {isBackspace ? (
-                    <Ionicons
-                      name="backspace-outline"
-                      size={20}
-                      color={isBlocked ? theme.textMuted : theme.textSecondary}
-                    />
+                    <View style={styles.specialBtnInner}>
+                      <Ionicons
+                        name="backspace-outline"
+                        size={20}
+                        color={isBlocked ? theme.textMuted : theme.dangerText}
+                      />
+                      <Text
+                        style={[
+                          styles.specialSubText,
+                          { color: isBlocked ? theme.textMuted : theme.dangerText },
+                        ]}
+                      >
+                        Hapus
+                      </Text>
+                    </View>
+                  ) : isClear ? (
+                    <View style={styles.specialBtnInner}>
+                      <Text
+                        style={[
+                          styles.keyText,
+                          {
+                            color: isBlocked ? theme.textMuted : theme.textSecondary,
+                            fontSize: 16,
+                          },
+                        ]}
+                      >
+                        C
+                      </Text>
+                      <Text
+                        style={[
+                          styles.specialSubText,
+                          { color: isBlocked ? theme.textMuted : theme.textMuted },
+                        ]}
+                      >
+                        Reset
+                      </Text>
+                    </View>
                   ) : (
                     <Text
                       style={[
                         styles.keyText,
                         {
-                          color: isBlocked
-                            ? theme.textMuted
-                            : isSpecial
-                            ? theme.textSecondary
-                            : theme.textPrimary,
-                          fontSize: isSpecial ? 16 : 20,
+                          color: isBlocked ? theme.textMuted : theme.textPrimary,
+                          fontSize: 22,
                         },
                       ]}
                     >
@@ -143,6 +171,7 @@ export const VirtualKeypad: React.FC<VirtualKeypadProps> = ({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
+    alignSelf: 'stretch',
     alignItems: 'center',
     paddingVertical: 8,
   },
@@ -159,8 +188,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
   },
   lockoutBadge: {
-    width: '100%',
-    maxWidth: 280,
+    width: 252,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -178,26 +206,33 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   grid: {
-    width: '100%',
-    maxWidth: 276,
+    width: 252,
     gap: 10,
   },
   row: {
-    width: '100%',
+    width: 252,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 12,
   },
   keyButton: {
-    flex: 1,
-    minWidth: 68,
-    height: 52,
+    width: 76,
+    height: 54,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
   },
   keyText: {
+    fontWeight: '800',
+  },
+  specialBtnInner: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+  },
+  specialSubText: {
+    fontSize: 9,
     fontWeight: '700',
   },
 });
