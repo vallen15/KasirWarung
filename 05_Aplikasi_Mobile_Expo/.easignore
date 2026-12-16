@@ -3,6 +3,7 @@ node_modules/
 dist/
 web-build/
 __tests__/
+scripts/
 *.log
 .expo-verify-*
 supabase_schema_deepos.sql

@@ -8,7 +8,10 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
+    "test:watch": "jest --watch",
     "typecheck": "tsc --noEmit",
+    "verify:health": "node scripts/verify_app_health.js",
+    "verify:all": "npm run typecheck && npm test && npm run verify:health",
     "build:apk": "eas build --platform android --profile preview",
     "build:aab": "eas build --platform android --profile production"
   },
