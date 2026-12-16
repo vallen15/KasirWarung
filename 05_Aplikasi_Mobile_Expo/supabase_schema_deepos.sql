@@ -546,6 +546,38 @@ END;
 $$;
 
 -- ============================================================================
+-- RPC 5: DELETE OWN ACCOUNT (GOOGLE PLAY IN-APP ACCOUNT DELETION COMPLIANCE)
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.delete_own_account()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: sesi login tidak ditemukan';
+  END IF;
+
+  -- Jika user adalah pemilik warung, hapus toko beserta data turunannya (cascade)
+  DELETE FROM public.stores WHERE owner_id = v_uid;
+
+  -- Hapus keanggotaan staf milik user ini di toko lain (jika ada)
+  DELETE FROM public.staff_members WHERE auth_user_id = v_uid;
+
+  -- Hapus akun autentikasi permanen dari auth.users
+  DELETE FROM auth.users WHERE id = v_uid;
+
+  RETURN true;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_own_account() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.delete_own_account() TO authenticated;
+
+-- ============================================================================
 -- ENABLE REALTIME PUBLICATION (KDS, STOK, SHIFT, AUDIT LOGS)
 -- ============================================================================
 DO $$

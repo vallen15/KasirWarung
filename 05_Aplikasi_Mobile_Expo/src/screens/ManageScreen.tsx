@@ -16,6 +16,8 @@ import { usePosStore } from '../store/usePosStore';
 import { useInventoryStore } from '../store/useInventoryStore';
 import { useTheme } from '../hooks/useTheme';
 import { ACCENT_PRESETS } from '../constants/theme';
+import { openPrivacyPolicy } from '../constants/legal';
+import { showConfirm, showAlert } from '../utils/dialog';
 import { formatCurrency } from '../utils/formatters';
 import { StaffRole, StaffMember } from '../types/auth.types';
 import { Product } from '../types/pos.types';
@@ -34,6 +36,7 @@ export const ManageScreen: React.FC = () => {
     addStaffMember,
     updateStaffMember,
     deleteStaffMember,
+    deleteMyAccount,
   } = useAuthStore();
 
   const {
@@ -904,6 +907,70 @@ export const ManageScreen: React.FC = () => {
           >
             <Text style={styles.primarySaveText}>Simpan Profil & Pengaturan</Text>
           </Pressable>
+
+          {/* Kebijakan Privasi & Hapus Akun (Kepatuhan Google Play) */}
+          <View
+            style={{
+              marginTop: 18,
+              paddingTop: 14,
+              borderTopWidth: 1,
+              borderTopColor: theme.borderSubtle,
+              gap: 10,
+            }}
+          >
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+              Privasi &amp; Keamanan Akun
+            </Text>
+
+            <Pressable
+              onPress={openPrivacyPolicy}
+              style={[
+                styles.secondaryActionBtn,
+                {
+                  backgroundColor: theme.bgSurface,
+                  borderColor: theme.borderMedium,
+                },
+              ]}
+            >
+              <Ionicons name="document-text-outline" size={16} color={theme.accentText} />
+              <Text style={[styles.secondaryActionText, { color: theme.textPrimary }]}>
+                Baca Kebijakan Privasi
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() =>
+                showConfirm({
+                  title: 'Hapus Akun & Data Permanen?',
+                  message:
+                    'Tindakan ini akan menghapus akun Owner beserta seluruh data warung (menu, bahan baku, resep HPP, transaksi, dan shift) secara PERMANEN dan tidak dapat dibatalkan.',
+                  confirmText: 'Ya, Hapus Permanen',
+                  cancelText: 'Batal',
+                  destructive: true,
+                  onConfirm: async () => {
+                    const res = await deleteMyAccount();
+                    if (!res.success) {
+                      showAlert('Gagal Menghapus Akun', res.message || 'Silakan coba lagi.');
+                    } else {
+                      showAlert('Akun Dihapus', res.message || 'Akun berhasil dihapus.');
+                    }
+                  },
+                })
+              }
+              style={[
+                styles.secondaryActionBtn,
+                {
+                  backgroundColor: theme.dangerSoft,
+                  borderColor: theme.dangerBorder,
+                },
+              ]}
+            >
+              <Ionicons name="trash-outline" size={16} color={theme.dangerText} />
+              <Text style={[styles.secondaryActionText, { color: theme.dangerText }]}>
+                Hapus Akun &amp; Data Saya
+              </Text>
+            </Pressable>
+          </View>
         </View>
       )}
 
@@ -1471,5 +1538,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
+  },
+  secondaryActionBtn: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  secondaryActionText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
 });

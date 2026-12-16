@@ -13,6 +13,8 @@ import { useSecurityStore } from '../../store/useSecurityStore';
 import { useTheme } from '../../hooks/useTheme';
 import { StaffMember, StaffRole } from '../../types/auth.types';
 import { VirtualKeypad } from '../common/VirtualKeypad';
+import { openPrivacyPolicy } from '../../constants/legal';
+import { showConfirm, showAlert } from '../../utils/dialog';
 
 interface StaffSwitchModalProps {
   visible: boolean;
@@ -37,6 +39,7 @@ export const StaffSwitchModal: React.FC<StaffSwitchModalProps> = ({
     activeStaff,
     setActiveStaffDirect,
     setPinLocked,
+    deleteMyAccount,
     signOut,
   } = useAuthStore();
   const { verifyStaffPinWithLockout, getRemainingLockoutSeconds } = useSecurityStore();
@@ -359,6 +362,43 @@ export const StaffSwitchModal: React.FC<StaffSwitchModalProps> = ({
               </Text>
             </Pressable>
           </View>
+
+          <View style={[styles.legalRow, { borderTopColor: theme.borderSubtle }]}>
+            <Pressable onPress={openPrivacyPolicy} hitSlop={8}>
+              <Text style={[styles.legalLink, { color: theme.textSecondary }]}>
+                Kebijakan Privasi
+              </Text>
+            </Pressable>
+            <Text style={{ color: theme.textMuted, fontSize: 11 }}>•</Text>
+            <Pressable
+              hitSlop={8}
+              onPress={() => {
+                const isOwnerAccount = authRole === 'owner';
+                showConfirm({
+                  title: 'Hapus Akun Permanen?',
+                  message: isOwnerAccount
+                    ? 'Akun Owner beserta seluruh data warung Anda akan dihapus PERMANEN dari database dan tidak dapat dikembalikan.'
+                    : 'Akun staf Anda akan dihapus PERMANEN dari toko ini. Data toko Owner tetap aman.',
+                  confirmText: 'Ya, Hapus Akun',
+                  cancelText: 'Batal',
+                  destructive: true,
+                  onConfirm: async () => {
+                    onClose();
+                    const res = await deleteMyAccount();
+                    if (!res.success) {
+                      showAlert('Gagal Menghapus Akun', res.message || 'Silakan coba lagi.');
+                    } else {
+                      showAlert('Akun Dihapus', res.message || 'Akun berhasil dihapus.');
+                    }
+                  },
+                });
+              }}
+            >
+              <Text style={[styles.legalLink, { color: theme.dangerText }]}>
+                Hapus Akun
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Modal>
@@ -443,4 +483,16 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   signOutText: { fontSize: 11, fontWeight: '800' },
+  legalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+  },
+  legalLink: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
 });

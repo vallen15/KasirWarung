@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../store/useAuthStore';
 import { useTheme } from '../hooks/useTheme';
+import { openPrivacyPolicy } from '../constants/legal';
 
 type AuthMode = 'login' | 'register_owner' | 'join_staff';
 
@@ -26,10 +27,12 @@ export const AuthScreen: React.FC = () => {
     signUpOrJoinAsStaff,
     completeOwnerOnboarding,
     claimStaffMembership,
+    resetPassword,
     signOut,
   } = useAuthStore();
 
   const [mode, setMode] = useState<AuthMode>('login');
+  const [isForgotMode, setIsForgotMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -62,6 +65,24 @@ export const AuthScreen: React.FC = () => {
     const res = await signInWithEmail(email, password);
     if (!res.success) {
       setErrorMsg(res.message || 'Gagal masuk.');
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setErrorMsg('');
+    setInfoMsg('');
+    if (!email.trim()) {
+      setErrorMsg('Masukkan email akun Anda terlebih dahulu.');
+      return;
+    }
+    const res = await resetPassword(email);
+    if (!res.success) {
+      setErrorMsg(res.message || 'Gagal mengirim tautan reset password.');
+    } else {
+      setInfoMsg(
+        res.message || 'Tautan reset password telah dikirim ke email Anda.'
+      );
+      setIsForgotMode(false);
     }
   };
 
@@ -380,7 +401,9 @@ export const AuthScreen: React.FC = () => {
                     key={t.id}
                     onPress={() => {
                       setMode(t.id);
+                      setIsForgotMode(false);
                       setErrorMsg('');
+                      setInfoMsg('');
                     }}
                     style={[
                       styles.tabBtn,
@@ -445,39 +468,65 @@ export const AuthScreen: React.FC = () => {
                 placeholderTextColor={theme.textMuted}
               />
 
-              <Text style={[styles.label, { color: theme.textSecondary }]}>Password</Text>
-              <View style={styles.passwordWrapper}>
-                <TextInput
-                  style={[
-                    styles.input,
-                    styles.passwordInput,
-                    {
-                      backgroundColor: theme.bgInput,
-                      borderColor: theme.borderMedium,
-                      color: theme.textPrimary,
-                    },
-                  ]}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder="Minimal 6 karakter"
-                  placeholderTextColor={theme.textMuted}
-                />
-                <Pressable
-                  onPress={() => setShowPassword((prev) => !prev)}
-                  style={styles.eyeToggleBtn}
-                  hitSlop={8}
-                  accessibilityLabel={showPassword ? 'Sembunyikan Password' : 'Lihat Password'}
-                >
-                  <Ionicons
-                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                    size={18}
-                    color={theme.textSecondary}
-                  />
-                </Pressable>
-              </View>
+              {!(mode === 'login' && isForgotMode) && (
+                <>
+                  <Text style={[styles.label, { color: theme.textSecondary }]}>Password</Text>
+                  <View style={styles.passwordWrapper}>
+                    <TextInput
+                      style={[
+                        styles.input,
+                        styles.passwordInput,
+                        {
+                          backgroundColor: theme.bgInput,
+                          borderColor: theme.borderMedium,
+                          color: theme.textPrimary,
+                        },
+                      ]}
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      placeholder="Minimal 6 karakter"
+                      placeholderTextColor={theme.textMuted}
+                    />
+                    <Pressable
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      style={styles.eyeToggleBtn}
+                      hitSlop={8}
+                      accessibilityLabel={showPassword ? 'Sembunyikan Password' : 'Lihat Password'}
+                    >
+                      <Ionicons
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={18}
+                        color={theme.textSecondary}
+                      />
+                    </Pressable>
+                  </View>
+                </>
+              )}
+
+              {mode === 'login' && (
+                <View style={styles.forgotRow}>
+                  {isForgotMode ? (
+                    <Text style={[styles.forgotInfo, { color: theme.textSecondary }]}>
+                      Masukkan email terdaftar Anda untuk menerima tautan reset password.
+                    </Text>
+                  ) : null}
+                  <Pressable
+                    onPress={() => {
+                      setIsForgotMode((prev) => !prev);
+                      setErrorMsg('');
+                      setInfoMsg('');
+                    }}
+                    hitSlop={8}
+                  >
+                    <Text style={[styles.forgotLink, { color: theme.accentText }]}>
+                      {isForgotMode ? 'Kembali ke Masuk' : 'Lupa Password?'}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
 
               {mode === 'register_owner' && (
                 <>
@@ -608,7 +657,9 @@ export const AuthScreen: React.FC = () => {
             <Pressable
               onPress={
                 mode === 'login'
-                  ? handleLogin
+                  ? isForgotMode
+                    ? handleForgotPassword
+                    : handleLogin
                   : mode === 'register_owner'
                   ? handleRegisterOwner
                   : handleJoinStaff
@@ -621,7 +672,9 @@ export const AuthScreen: React.FC = () => {
               ) : (
                 <Text style={styles.primaryBtnText}>
                   {mode === 'login'
-                    ? 'Masuk ke Warung'
+                    ? isForgotMode
+                      ? 'Kirim Link Reset Password'
+                      : 'Masuk ke Warung'
                     : mode === 'register_owner'
                     ? 'Buat Warung & Akun Owner'
                     : 'Gabung ke Warung'}
@@ -635,6 +688,13 @@ export const AuthScreen: React.FC = () => {
       <Text style={[styles.footerHint, { color: theme.textMuted }]}>
         Tersinkronisasi otomatis 100% dengan Supabase Cloud & Realtime KDS
       </Text>
+
+      <Pressable onPress={openPrivacyPolicy} style={styles.privacyLinkBtn} hitSlop={8}>
+        <Ionicons name="shield-checkmark-outline" size={13} color={theme.accentText} />
+        <Text style={[styles.privacyLinkText, { color: theme.accentText }]}>
+          Kebijakan Privasi &amp; Ketentuan Data
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 };
@@ -777,5 +837,35 @@ const styles = StyleSheet.create({
     fontSize: 11,
     textAlign: 'center',
     marginTop: 14,
+  },
+  forgotRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 2,
+  },
+  forgotInfo: {
+    fontSize: 11,
+    width: '100%',
+    marginBottom: 2,
+  },
+  forgotLink: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  privacyLinkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    marginTop: 10,
+    paddingVertical: 6,
+  },
+  privacyLinkText: {
+    fontSize: 11,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
 });

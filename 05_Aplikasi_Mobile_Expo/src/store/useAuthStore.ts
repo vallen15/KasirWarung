@@ -120,6 +120,10 @@ interface AuthState {
 
   deleteStaffMember: (staffId: string) => Promise<{ success: boolean; message?: string }>;
 
+  resetPassword: (email: string) => Promise<{ success: boolean; message?: string }>;
+
+  deleteMyAccount: () => Promise<{ success: boolean; message?: string }>;
+
   signOut: () => Promise<void>;
 }
 
@@ -574,6 +578,58 @@ export const useAuthStore = create<AuthState>()(
             prev.activeStaff?.id === staffId ? prev.authStaff : prev.activeStaff,
         }));
         return { success: true };
+      },
+
+      resetPassword: async (email) => {
+        const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+          return { success: false, message: 'Masukkan alamat email yang valid terlebih dahulu.' };
+        }
+        set({ isLoading: true });
+        try {
+          const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail);
+          if (error) {
+            return { success: false, message: error.message };
+          }
+          return {
+            success: true,
+            message: `Tautan reset password telah dikirim ke ${cleanEmail}. Periksa kotak masuk atau folder Spam Anda.`,
+          };
+        } catch (err: any) {
+          return {
+            success: false,
+            message: err?.message || 'Gagal mengirim tautan reset password.',
+          };
+        } finally {
+          set({ isLoading: false });
+        }
+      },
+
+      deleteMyAccount: async () => {
+        set({ isLoading: true });
+        try {
+          const { error } = await supabase.rpc('delete_own_account');
+          if (error) {
+            return {
+              success: false,
+              message:
+                error.message ||
+                'Gagal menghapus akun. Pastikan fungsi delete_own_account sudah aktif di Supabase.',
+            };
+          }
+          await get().signOut();
+          return {
+            success: true,
+            message: 'Akun dan data Anda telah dihapus secara permanen.',
+          };
+        } catch (err: any) {
+          return {
+            success: false,
+            message: err?.message || 'Terjadi kesalahan saat menghapus akun.',
+          };
+        } finally {
+          set({ isLoading: false });
+        }
       },
 
       signOut: async () => {
