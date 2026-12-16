@@ -80,23 +80,43 @@ export const useSecurityStore = create<SecurityState>()(
         let approverName = 'Owner';
 
         if (storeId) {
-          const { data, error } = await supabase.rpc('verify_pin_and_log', {
-            p_store_id: storeId,
-            p_pin: inputPin,
-            p_action: actionName,
-            p_requester_name: cashierName,
-            p_require_owner: true,
-          });
+          try {
+            const { data, error } = await supabase.rpc('verify_pin_and_log', {
+              p_store_id: storeId,
+              p_pin: inputPin.trim(),
+              p_action: actionName,
+              p_requester_name: cashierName,
+              p_require_owner: true,
+            });
 
-          if (!error && data) {
-            const row = Array.isArray(data) ? data[0] : data;
-            if (row?.valid) {
+            if (!error && data) {
+              const row = Array.isArray(data) ? data[0] : data;
+              if (row?.valid) {
+                isValid = true;
+                approverName = `${row.full_name} (OWNER)`;
+              }
+            } else if (error) {
+              const matchedFallback = ownerPins.find(
+                (o) => String(o.pinCode ?? '').trim() === inputPin.trim()
+              );
+              if (matchedFallback) {
+                isValid = true;
+                approverName = `${matchedFallback.fullName} (OWNER)`;
+              }
+            }
+          } catch {
+            const matchedFallback = ownerPins.find(
+              (o) => String(o.pinCode ?? '').trim() === inputPin.trim()
+            );
+            if (matchedFallback) {
               isValid = true;
-              approverName = `${row.full_name} (OWNER)`;
+              approverName = `${matchedFallback.fullName} (OWNER)`;
             }
           }
         } else {
-          const matched = ownerPins.find((o) => o.pinCode === inputPin);
+          const matched = ownerPins.find(
+            (o) => String(o.pinCode ?? '').trim() === inputPin.trim()
+          );
           if (matched) {
             isValid = true;
             approverName = `${matched.fullName} (OWNER)`;
@@ -140,13 +160,17 @@ export const useSecurityStore = create<SecurityState>()(
             };
 
             if (storeId) {
-              await supabase.from('audit_logs').insert({
-                store_id: storeId,
-                action: lockoutLog.action,
-                requester_name: lockoutLog.user,
-                authorizer_name: lockoutLog.auth,
-                reason: lockoutLog.reason,
-              });
+              try {
+                await supabase.from('audit_logs').insert({
+                  store_id: storeId,
+                  action: lockoutLog.action,
+                  requester_name: lockoutLog.user,
+                  authorizer_name: lockoutLog.auth,
+                  reason: lockoutLog.reason,
+                });
+              } catch {
+                // Non-blocking audit log write
+              }
             }
 
             set({
@@ -192,10 +216,13 @@ export const useSecurityStore = create<SecurityState>()(
           };
         }
 
+        const normalizedPin = String(inputPin ?? '').trim();
         const activeStaffs = staffList.filter((s) => s.isActive);
         const matched = targetStaffId
-          ? activeStaffs.find((s) => s.id === targetStaffId && s.pinCode === inputPin)
-          : activeStaffs.find((s) => s.pinCode === inputPin);
+          ? activeStaffs.find(
+              (s) => s.id === targetStaffId && String(s.pinCode ?? '').trim() === normalizedPin
+            )
+          : activeStaffs.find((s) => String(s.pinCode ?? '').trim() === normalizedPin);
 
         if (matched) {
           const newLog: AuditLog = {
@@ -208,13 +235,17 @@ export const useSecurityStore = create<SecurityState>()(
           };
 
           if (storeId) {
-            await supabase.from('audit_logs').insert({
-              store_id: storeId,
-              action: newLog.action,
-              requester_name: newLog.user,
-              authorizer_name: newLog.auth,
-              reason: newLog.reason,
-            });
+            try {
+              await supabase.from('audit_logs').insert({
+                store_id: storeId,
+                action: newLog.action,
+                requester_name: newLog.user,
+                authorizer_name: newLog.auth,
+                reason: newLog.reason,
+              });
+            } catch {
+              // Non-blocking audit log write so staff switch never fails on transient network error
+            }
           }
 
           set({
@@ -244,13 +275,17 @@ export const useSecurityStore = create<SecurityState>()(
           };
 
           if (storeId) {
-            await supabase.from('audit_logs').insert({
-              store_id: storeId,
-              action: lockoutLog.action,
-              requester_name: lockoutLog.user,
-              authorizer_name: lockoutLog.auth,
-              reason: lockoutLog.reason,
-            });
+            try {
+              await supabase.from('audit_logs').insert({
+                store_id: storeId,
+                action: lockoutLog.action,
+                requester_name: lockoutLog.user,
+                authorizer_name: lockoutLog.auth,
+                reason: lockoutLog.reason,
+              });
+            } catch {
+              // Non-blocking audit log write
+            }
           }
 
           set({

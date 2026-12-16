@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Modal,
   View,
   Text,
   StyleSheet,
   Pressable,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { VirtualKeypad } from '../common/VirtualKeypad';
@@ -42,8 +43,22 @@ export const PinAuthModal: React.FC<PinAuthModalProps> = ({
 
   const [lockoutSec, setLockoutSec] = useState<number>(0);
 
+  const pinRef = useRef('');
+  const verifyingRef = useRef(false);
+  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelPendingClear = () => {
+    if (clearTimerRef.current) {
+      clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
     if (visible) {
+      cancelPendingClear();
+      pinRef.current = '';
+      verifyingRef.current = false;
       setPinBuffer('');
       setIsSuccess(false);
       setIsVerifying(false);
@@ -54,7 +69,10 @@ export const PinAuthModal: React.FC<PinAuthModalProps> = ({
       } else {
         setFeedbackMessage('Masukkan 4 Digit PIN Owner');
       }
+    } else {
+      cancelPendingClear();
     }
+    return () => cancelPendingClear();
   }, [visible]);
 
   useEffect(() => {
@@ -74,58 +92,76 @@ export const PinAuthModal: React.FC<PinAuthModalProps> = ({
   }, [lockoutSec]);
 
   const handleDigit = async (digit: string) => {
-    if (lockoutSec > 0 || isSuccess || isVerifying) return;
+    if (lockoutSec > 0 || isSuccess || verifyingRef.current) return;
+    cancelPendingClear();
 
-    if (pinBuffer.length < 4) {
-      const nextPin = pinBuffer + digit;
+    if (pinRef.current.length < 4) {
+      const nextPin = pinRef.current + digit;
+      pinRef.current = nextPin;
       setPinBuffer(nextPin);
 
       if (nextPin.length === 4) {
+        verifyingRef.current = true;
         setIsVerifying(true);
-        const ownerPins = staffList
-          .filter((s) => s.role === 'owner' && s.isActive)
-          .map((s) => ({ fullName: s.fullName, pinCode: s.pinCode }));
+        try {
+          const ownerPins = staffList
+            .filter((s) => s.role === 'owner' && s.isActive)
+            .map((s) => ({ fullName: s.fullName, pinCode: s.pinCode }));
 
-        const res = await verifyPin({
-          storeId: store?.id,
-          inputPin: nextPin,
-          actionName: actionTitle,
-          cashierName,
-          ownerPins,
-        });
+          const res = await verifyPin({
+            storeId: store?.id,
+            inputPin: nextPin,
+            actionName: actionTitle,
+            cashierName,
+            ownerPins,
+          });
 
-        setIsVerifying(false);
-
-        if (res.success) {
-          setIsSuccess(true);
-          setFeedbackMessage('Otorisasi Disetujui');
-          setTimeout(() => {
-            onSuccess();
-            onClose();
-          }, 450);
-        } else {
-          setFeedbackMessage(res.message || 'PIN Salah');
-          if (res.isLocked && res.remainingSeconds) {
-            setLockoutSec(res.remainingSeconds);
+          if (res.success) {
+            setIsSuccess(true);
+            setFeedbackMessage('Otorisasi Disetujui');
+            clearTimerRef.current = setTimeout(() => {
+              onSuccess();
+              onClose();
+              clearTimerRef.current = null;
+            }, 350);
+          } else {
+            setFeedbackMessage(res.message || 'PIN Salah');
+            if (res.isLocked && res.remainingSeconds) {
+              setLockoutSec(res.remainingSeconds);
+            }
+            clearTimerRef.current = setTimeout(() => {
+              pinRef.current = '';
+              setPinBuffer('');
+              clearTimerRef.current = null;
+            }, 500);
           }
-          setTimeout(() => {
-            setPinBuffer('');
-          }, 600);
+        } catch {
+          setFeedbackMessage('Gagal memverifikasi PIN. Coba lagi.');
+          pinRef.current = '';
+          setPinBuffer('');
+        } finally {
+          verifyingRef.current = false;
+          setIsVerifying(false);
         }
       }
     }
   };
 
   const handleClear = () => {
-    if (lockoutSec > 0 || isVerifying) return;
+    if (lockoutSec > 0 || verifyingRef.current) return;
+    cancelPendingClear();
+    pinRef.current = '';
     setPinBuffer('');
     setFeedbackMessage('Masukkan 4 Digit PIN Owner');
   };
 
   const handleBackspace = () => {
-    if (lockoutSec > 0 || isVerifying) return;
-    if (pinBuffer.length > 0) {
-      setPinBuffer((prev) => prev.slice(0, -1));
+    if (lockoutSec > 0 || verifyingRef.current) return;
+    cancelPendingClear();
+    if (pinRef.current.length > 0) {
+      const next = pinRef.current.slice(0, -1);
+      pinRef.current = next;
+      setPinBuffer(next);
     }
   };
 
@@ -155,52 +191,55 @@ export const PinAuthModal: React.FC<PinAuthModalProps> = ({
             </Pressable>
           </View>
 
-          <View
-            style={[
-              styles.warningCard,
-              { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
-            ]}
-          >
-            <View style={styles.warningTitleRow}>
-              <Ionicons name="shield-outline" size={14} color={theme.dangerText} />
-              <Text style={[styles.warningTitle, { color: theme.dangerText }]}>
-                PERINGATAN: Otorisasi Khusus
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View
+              style={[
+                styles.warningCard,
+                { backgroundColor: theme.dangerSoft, borderColor: theme.dangerBorder },
+              ]}
+            >
+              <View style={styles.warningTitleRow}>
+                <Ionicons name="shield-outline" size={14} color={theme.dangerText} />
+                <Text style={[styles.warningTitle, { color: theme.dangerText }]}>
+                  PERINGATAN: Otorisasi Khusus
+                </Text>
+              </View>
+              <Text style={[styles.warningAction, { color: theme.textPrimary }]}>
+                {actionTitle}
+              </Text>
+              <Text style={[styles.warningReason, { color: theme.textSecondary }]}>
+                Diperlukan PIN Owner untuk memvalidasi pembatalan ini.
               </Text>
             </View>
-            <Text style={[styles.warningAction, { color: theme.textPrimary }]}>
-              {actionTitle}
-            </Text>
-            <Text style={[styles.warningReason, { color: theme.textSecondary }]}>
-              Diperlukan PIN Owner untuk memvalidasi pembatalan ini.
-            </Text>
-          </View>
 
-          <View style={styles.feedbackContainer}>
-            <Text
-              style={[
-                styles.feedbackText,
-                {
-                  color: feedbackMessage.includes('Salah')
-                    ? theme.dangerText
-                    : feedbackMessage.includes('Disetujui')
-                    ? theme.accentText
-                    : theme.textSecondary,
-                },
-              ]}
-              accessibilityLabel={feedbackMessage}
-            >
-              {isVerifying ? 'Memverifikasi...' : feedbackMessage}
-            </Text>
-          </View>
+            <View style={styles.feedbackContainer}>
+              <Text
+                style={[
+                  styles.feedbackText,
+                  {
+                    color: feedbackMessage.includes('Salah') || feedbackMessage.includes('Gagal')
+                      ? theme.dangerText
+                      : feedbackMessage.includes('Disetujui')
+                      ? theme.accentText
+                      : theme.textSecondary,
+                  },
+                ]}
+                accessibilityLabel={feedbackMessage}
+              >
+                {isVerifying ? 'Memverifikasi...' : feedbackMessage}
+              </Text>
+            </View>
 
-          <VirtualKeypad
-            pinValue={pinBuffer}
-            isLocked={lockoutSec > 0}
-            lockoutRemaining={lockoutSec}
-            onPressDigit={handleDigit}
-            onPressClear={handleClear}
-            onPressBackspace={handleBackspace}
-          />
+            <VirtualKeypad
+              pinValue={pinBuffer}
+              isLocked={lockoutSec > 0}
+              isDisabled={isVerifying || isSuccess}
+              lockoutRemaining={lockoutSec}
+              onPressDigit={handleDigit}
+              onPressClear={handleClear}
+              onPressBackspace={handleBackspace}
+            />
+          </ScrollView>
 
           <View style={styles.footer}>
             <Pressable
@@ -231,6 +270,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 380,
+    maxHeight: '92%',
     borderWidth: 1,
     borderRadius: 20,
     padding: 18,

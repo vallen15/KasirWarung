@@ -6,6 +6,7 @@ import { useTheme } from '../../hooks/useTheme';
 interface VirtualKeypadProps {
   pinValue: string;
   isLocked?: boolean;
+  isDisabled?: boolean;
   lockoutRemaining?: number;
   onPressDigit: (digit: string) => void;
   onPressClear: () => void;
@@ -15,12 +16,14 @@ interface VirtualKeypadProps {
 export const VirtualKeypad: React.FC<VirtualKeypadProps> = ({
   pinValue,
   isLocked = false,
+  isDisabled = false,
   lockoutRemaining = 0,
   onPressDigit,
   onPressClear,
   onPressBackspace,
 }) => {
   const theme = useTheme();
+  const isBlocked = isLocked || isDisabled;
   const keys = [
     ['1', '2', '3'],
     ['4', '5', '6'],
@@ -81,9 +84,9 @@ export const VirtualKeypad: React.FC<VirtualKeypadProps> = ({
               return (
                 <Pressable
                   key={k}
-                  disabled={isLocked}
+                  disabled={isBlocked}
                   onPress={() => {
-                    if (isLocked) return;
+                    if (isBlocked) return;
                     if (isClear) onPressClear();
                     else if (isBackspace) onPressBackspace();
                     else onPressDigit(k);
@@ -100,7 +103,7 @@ export const VirtualKeypad: React.FC<VirtualKeypadProps> = ({
                         ? theme.bgSurface
                         : theme.bgElevated,
                       borderColor: pressed ? theme.accent : theme.borderSubtle,
-                      opacity: isLocked ? 0.35 : 1,
+                      opacity: isBlocked ? 0.45 : 1,
                     },
                   ]}
                 >
@@ -108,14 +111,14 @@ export const VirtualKeypad: React.FC<VirtualKeypadProps> = ({
                     <Ionicons
                       name="backspace-outline"
                       size={20}
-                      color={isLocked ? theme.textMuted : theme.textSecondary}
+                      color={isBlocked ? theme.textMuted : theme.textSecondary}
                     />
                   ) : (
                     <Text
                       style={[
                         styles.keyText,
                         {
-                          color: isLocked
+                          color: isBlocked
                             ? theme.textMuted
                             : isSpecial
                             ? theme.textSecondary
@@ -139,13 +142,14 @@ export const VirtualKeypad: React.FC<VirtualKeypadProps> = ({
 
 const styles = StyleSheet.create({
   container: {
+    width: '100%',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
   dotsContainer: {
     flexDirection: 'row',
     gap: 16,
-    marginBottom: 16,
+    marginBottom: 14,
     height: 24,
     alignItems: 'center',
   },
@@ -155,33 +159,39 @@ const styles = StyleSheet.create({
     borderRadius: 7,
   },
   lockoutBadge: {
+    width: '100%',
+    maxWidth: 280,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    marginBottom: 12,
+    marginBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
   },
   lockoutText: {
     fontSize: 11,
     fontWeight: '700',
     textAlign: 'center',
+    flexShrink: 1,
   },
   grid: {
     width: '100%',
-    maxWidth: 280,
+    maxWidth: 276,
     gap: 10,
   },
   row: {
+    width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 10,
   },
   keyButton: {
     flex: 1,
-    height: 50,
+    minWidth: 68,
+    height: 52,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',

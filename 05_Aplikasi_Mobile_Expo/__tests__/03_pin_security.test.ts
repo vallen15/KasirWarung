@@ -123,4 +123,25 @@ describe('Fokus 3: Otorisasi PIN Karyawan, Lockout 30 Detik & Audit Trail', () =
     expect(locked.isLocked).toBe(true);
     expect(locked.remainingSeconds).toBe(30);
   });
+
+  test('Switch Staf via PIN tetap berhasil meski insert audit_logs gagal jaringan & mendukung PIN ter-trim', async () => {
+    mockInsert.mockRejectedValueOnce(new Error('Network offline'));
+    const staffWithWhitespace = DEFAULT_OFFLINE_STAFF.map((s) => ({
+      ...s,
+      pinCode: ` ${s.pinCode} `,
+    }));
+    const targetOwner = staffWithWhitespace.find((s) => s.role === 'owner')!;
+
+    const res = await useSecurityStore.getState().verifyStaffPinWithLockout({
+      storeId: 'store-uuid-1',
+      inputPin: '1234',
+      staffList: staffWithWhitespace,
+      targetStaffId: targetOwner.id,
+      actionName: 'Ganti Staf ke Owner',
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.matchedStaff?.id).toBe(targetOwner.id);
+    expect(res.isLocked).toBe(false);
+  });
 });

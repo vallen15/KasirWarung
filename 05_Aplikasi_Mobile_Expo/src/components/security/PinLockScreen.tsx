@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -21,6 +21,21 @@ export const PinLockScreen: React.FC = () => {
   const [lockoutSec, setLockoutSec] = useState<number>(() => getRemainingLockoutSeconds());
   const [isVerifying, setIsVerifying] = useState(false);
 
+  const pinRef = useRef('');
+  const verifyingRef = useRef(false);
+  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelPendingClear = () => {
+    if (clearTimerRef.current) {
+      clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => cancelPendingClear();
+  }, []);
+
   useEffect(() => {
     if (lockoutSec <= 0) return;
     const interval = setInterval(() => {
@@ -38,44 +53,83 @@ export const PinLockScreen: React.FC = () => {
   }, [lockoutSec]);
 
   const handleDigit = async (digit: string) => {
-    if (lockoutSec > 0 || isVerifying || pinBuffer.length >= 4) return;
-    const nextPin = pinBuffer + digit;
+    if (lockoutSec > 0 || verifyingRef.current) return;
+    cancelPendingClear();
+    if (pinRef.current.length >= 4) return;
+
+    const nextPin = pinRef.current + digit;
+    pinRef.current = nextPin;
     setPinBuffer(nextPin);
 
     if (nextPin.length === 4) {
+      verifyingRef.current = true;
       setIsVerifying(true);
-      const res = await verifyStaffPinWithLockout({
-        storeId: store?.id,
-        inputPin: nextPin,
-        staffList: eligibleStaff,
-        actionName: 'Buka Kunci Layar PIN Kasir',
-      });
-      setIsVerifying(false);
+      try {
+        const res = await verifyStaffPinWithLockout({
+          storeId: store?.id,
+          inputPin: nextPin,
+          staffList: eligibleStaff,
+          actionName: 'Buka Kunci Layar PIN Kasir',
+        });
 
-      if (res.success && res.matchedStaff) {
-        setIsError(false);
-        setFeedback(`Masuk sebagai ${res.matchedStaff.fullName}`);
-        setTimeout(() => {
-          setPinBuffer('');
-          setActiveStaffDirect(res.matchedStaff!);
-        }, 250);
-      } else {
-        setIsError(true);
-        const ownerPinMatchedWhileNonOwner =
-          authRole !== 'owner' &&
-          staffList.some((s) => s.isActive && s.role === 'owner' && s.pinCode === nextPin);
-        setFeedback(
-          ownerPinMatchedWhileNonOwner
-            ? 'Akun login ini bukan Owner. Masuk dengan akun Owner untuk akses penuh.'
-            : res.message || 'PIN Salah'
-        );
-        if (res.isLocked && res.remainingSeconds) {
-          setLockoutSec(res.remainingSeconds);
+        if (res.success && res.matchedStaff) {
+          setIsError(false);
+          setFeedback(`Masuk sebagai ${res.matchedStaff.fullName}`);
+          clearTimerRef.current = setTimeout(() => {
+            pinRef.current = '';
+            setPinBuffer('');
+            setActiveStaffDirect(res.matchedStaff!);
+            clearTimerRef.current = null;
+          }, 250);
+        } else {
+          setIsError(true);
+          const ownerPinMatchedWhileNonOwner =
+            authRole !== 'owner' &&
+            staffList.some(
+              (s) => s.isActive && s.role === 'owner' && String(s.pinCode || '').trim() === nextPin
+            );
+          setFeedback(
+            ownerPinMatchedWhileNonOwner
+              ? 'Akun login ini bukan Owner. Masuk dengan akun Owner untuk akses penuh.'
+              : res.message || 'PIN Salah'
+          );
+          if (res.isLocked && res.remainingSeconds) {
+            setLockoutSec(res.remainingSeconds);
+          }
+          clearTimerRef.current = setTimeout(() => {
+            pinRef.current = '';
+            setPinBuffer('');
+            clearTimerRef.current = null;
+          }, 450);
         }
-        setTimeout(() => {
-          setPinBuffer('');
-        }, 450);
+      } catch {
+        setIsError(true);
+        setFeedback('Gagal memverifikasi PIN. Coba lagi.');
+        pinRef.current = '';
+        setPinBuffer('');
+      } finally {
+        verifyingRef.current = false;
+        setIsVerifying(false);
       }
+    }
+  };
+
+  const handleClear = () => {
+    if (lockoutSec > 0 || verifyingRef.current) return;
+    cancelPendingClear();
+    pinRef.current = '';
+    setPinBuffer('');
+    setIsError(false);
+    setFeedback('Masukkan 4 Digit PIN Karyawan');
+  };
+
+  const handleBackspace = () => {
+    if (lockoutSec > 0 || verifyingRef.current) return;
+    cancelPendingClear();
+    if (pinRef.current.length > 0) {
+      const next = pinRef.current.slice(0, -1);
+      pinRef.current = next;
+      setPinBuffer(next);
     }
   };
 
@@ -113,14 +167,11 @@ export const PinLockScreen: React.FC = () => {
         <VirtualKeypad
           pinValue={pinBuffer}
           isLocked={lockoutSec > 0}
+          isDisabled={isVerifying}
           lockoutRemaining={lockoutSec}
           onPressDigit={handleDigit}
-          onPressClear={() => {
-            setPinBuffer('');
-            setIsError(false);
-            setFeedback('Masukkan 4 Digit PIN Karyawan');
-          }}
-          onPressBackspace={() => setPinBuffer((p) => p.slice(0, -1))}
+          onPressClear={handleClear}
+          onPressBackspace={handleBackspace}
         />
 
         <View

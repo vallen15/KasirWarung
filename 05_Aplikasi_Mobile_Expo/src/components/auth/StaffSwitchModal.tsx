@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Modal,
   View,
@@ -45,17 +45,41 @@ export const StaffSwitchModal: React.FC<StaffSwitchModalProps> = ({
   const [pinInput, setPinInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [lockoutSec, setLockoutSec] = useState(0);
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  const pinRef = useRef('');
+  const verifyingRef = useRef(false);
+  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeList = staffList.filter((s) => s.isActive);
   const authRole = authStaff?.role ?? 'cashier';
 
+  const cancelPendingClear = () => {
+    if (clearTimerRef.current) {
+      clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = null;
+    }
+  };
+
+  const resetPinBuffer = () => {
+    cancelPendingClear();
+    pinRef.current = '';
+    setPinInput('');
+  };
+
   useEffect(() => {
     if (visible) {
+      cancelPendingClear();
+      verifyingRef.current = false;
+      setIsVerifying(false);
       setSelectedTarget(null);
-      setPinInput('');
+      resetPinBuffer();
       setErrorMsg('');
       setLockoutSec(getRemainingLockoutSeconds());
+    } else {
+      cancelPendingClear();
     }
+    return () => cancelPendingClear();
   }, [visible]);
 
   useEffect(() => {
@@ -93,36 +117,72 @@ export const StaffSwitchModal: React.FC<StaffSwitchModalProps> = ({
     }
 
     setSelectedTarget(staff);
-    setPinInput('');
+    resetPinBuffer();
+    setLockoutSec(getRemainingLockoutSeconds());
   };
 
   const handleDigit = async (digit: string) => {
-    if (!selectedTarget || lockoutSec > 0 || pinInput.length >= 4) return;
-    const nextPin = pinInput + digit;
+    if (!selectedTarget || lockoutSec > 0 || verifyingRef.current) return;
+    cancelPendingClear();
+    if (pinRef.current.length >= 4) return;
+
+    const nextPin = pinRef.current + digit;
+    pinRef.current = nextPin;
     setPinInput(nextPin);
+    if (errorMsg) setErrorMsg('');
 
     if (nextPin.length === 4) {
-      const res = await verifyStaffPinWithLockout({
-        storeId: store?.id,
-        inputPin: nextPin,
-        staffList,
-        targetStaffId: selectedTarget.id,
-        actionName: `Ganti Staf ke ${selectedTarget.fullName} (${selectedTarget.role.toUpperCase()})`,
-      });
+      verifyingRef.current = true;
+      setIsVerifying(true);
+      try {
+        const res = await verifyStaffPinWithLockout({
+          storeId: store?.id,
+          inputPin: nextPin,
+          staffList,
+          targetStaffId: selectedTarget.id,
+          actionName: `Ganti Staf ke ${selectedTarget.fullName} (${selectedTarget.role.toUpperCase()})`,
+        });
 
-      if (res.success && res.matchedStaff) {
-        setSelectedTarget(null);
-        setPinInput('');
-        setErrorMsg('');
-        setActiveStaffDirect(res.matchedStaff);
-        onClose();
-      } else {
-        setErrorMsg(res.message || 'PIN Salah');
-        if (res.isLocked && res.remainingSeconds) {
-          setLockoutSec(res.remainingSeconds);
+        if (res.success && res.matchedStaff) {
+          setSelectedTarget(null);
+          resetPinBuffer();
+          setErrorMsg('');
+          setActiveStaffDirect(res.matchedStaff);
+          onClose();
+        } else {
+          setErrorMsg(res.message || 'PIN Salah');
+          if (res.isLocked && res.remainingSeconds) {
+            setLockoutSec(res.remainingSeconds);
+          }
+          clearTimerRef.current = setTimeout(() => {
+            pinRef.current = '';
+            setPinInput('');
+            clearTimerRef.current = null;
+          }, 400);
         }
-        setTimeout(() => setPinInput(''), 400);
+      } catch {
+        setErrorMsg('Gagal memverifikasi PIN. Silakan coba lagi.');
+        resetPinBuffer();
+      } finally {
+        verifyingRef.current = false;
+        setIsVerifying(false);
       }
+    }
+  };
+
+  const handleClearPin = () => {
+    if (lockoutSec > 0 || verifyingRef.current) return;
+    resetPinBuffer();
+    setErrorMsg('');
+  };
+
+  const handleBackspacePin = () => {
+    if (lockoutSec > 0 || verifyingRef.current) return;
+    cancelPendingClear();
+    if (pinRef.current.length > 0) {
+      const next = pinRef.current.slice(0, -1);
+      pinRef.current = next;
+      setPinInput(next);
     }
   };
 
@@ -170,28 +230,34 @@ export const StaffSwitchModal: React.FC<StaffSwitchModalProps> = ({
           ) : null}
 
           {selectedTarget ? (
-            <View style={styles.pinBox}>
+            <ScrollView
+              style={styles.pinScroll}
+              contentContainerStyle={styles.pinBox}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
               <Text style={[styles.pinPromptTitle, { color: theme.textPrimary }]}>
                 Masukkan PIN untuk {selectedTarget.fullName}
               </Text>
               <Text style={[styles.pinPromptSub, { color: theme.textSecondary }]}>
-                Role: {ROLE_LABELS[selectedTarget.role].label}
+                {isVerifying
+                  ? 'Memverifikasi PIN...'
+                  : `Role: ${ROLE_LABELS[selectedTarget.role].label}`}
               </Text>
               <VirtualKeypad
                 pinValue={pinInput}
                 isLocked={lockoutSec > 0}
+                isDisabled={isVerifying}
                 lockoutRemaining={lockoutSec}
                 onPressDigit={handleDigit}
-                onPressClear={() => {
-                  setPinInput('');
-                  setErrorMsg('');
-                }}
-                onPressBackspace={() => setPinInput((p) => p.slice(0, -1))}
+                onPressClear={handleClearPin}
+                onPressBackspace={handleBackspacePin}
               />
               <Pressable
+                disabled={isVerifying}
                 onPress={() => {
                   setSelectedTarget(null);
-                  setPinInput('');
+                  resetPinBuffer();
                   setErrorMsg('');
                 }}
                 style={[
@@ -203,7 +269,7 @@ export const StaffSwitchModal: React.FC<StaffSwitchModalProps> = ({
                   Kembali ke Daftar Staf
                 </Text>
               </Pressable>
-            </View>
+            </ScrollView>
           ) : (
             <ScrollView style={styles.listScroll} showsVerticalScrollIndicator={false}>
               {activeList.map((st) => {
@@ -342,7 +408,8 @@ const styles = StyleSheet.create({
   staffRole: { fontSize: 10, marginTop: 1 },
   activeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   activeBadgeText: { color: '#ffffff', fontSize: 10, fontWeight: '800' },
-  pinBox: { gap: 4, alignItems: 'center' },
+  pinScroll: { width: '100%' },
+  pinBox: { width: '100%', gap: 4, alignItems: 'center', paddingBottom: 4 },
   pinPromptTitle: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
   pinPromptSub: { fontSize: 11, textAlign: 'center' },
   cancelBtn: {
