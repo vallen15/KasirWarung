@@ -17,6 +17,51 @@ import { calculateCartHpp } from '../utils/hppEngine';
 let activeChannel: RealtimeChannel | null = null;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 
+export function clearSessionStores(): void {
+  if (activeChannel) {
+    supabase.removeChannel(activeChannel);
+    activeChannel = null;
+  }
+  if (syncTimer) {
+    clearTimeout(syncTimer);
+    syncTimer = null;
+  }
+
+  usePosStore.getState().clearCart();
+  usePosStore.getState().hydratePos({
+    products: [],
+    categories: [],
+    tables: [],
+    completedOrders: [],
+    openBills: [],
+    orderCounter: 205,
+  });
+  useInventoryStore.getState().hydrateInventory({
+    inventory: {},
+    recipes: {},
+  });
+  useKdsStore.getState().hydrateKds([], []);
+  useShiftStore.getState().hydrateShift({
+    shift: {
+      isOpen: false,
+      shiftNumber: 0,
+      cashier: 'Kasir',
+      startTime: '-',
+      initialCash: 0,
+      cashSales: 0,
+      qrisSales: 0,
+      cashInTotal: 0,
+      cashExpenses: 0,
+      physicalCash: 0,
+      inflows: [],
+      expenses: [],
+    },
+    lastZReport: null,
+    shiftHistory: [],
+  });
+  useSecurityStore.getState().hydrateSecurity([]);
+}
+
 function parseDebtCustomer(tableName: string): { cleanTable: string; customerName?: string } {
   const match = tableName.match(/^(.*)\s+\[KASBON:\s*(.+)\]$/);
   if (match) {
@@ -60,6 +105,11 @@ export async function fetchAndHydrateStore(storeId: string): Promise<void> {
       .order('created_at', { ascending: false })
       .limit(100),
   ]);
+
+  // Guard anti-wipe: jangan timpa data layar dengan array kosong jika koneksi terputus
+  if (catRes.error && prodRes.error && ingRes.error) {
+    throw new Error(prodRes.error.message || 'Koneksi ke Supabase Cloud terputus');
+  }
 
   const categories: CategoryItem[] = (catRes.data ?? []).map((c: any) => ({
     id: c.id,

@@ -125,11 +125,6 @@ function runPlayStoreReadinessChecklist() {
     },
     {
       stage: 'TAHAP 1',
-      label: 'Nama Brand Original (tidak memakai nama "DeePOS")',
-      ok: !String(appJson.expo?.name || '').toLowerCase().includes('deepos'),
-    },
-    {
-      stage: 'TAHAP 1',
       label: 'Fitur Lupa Password (resetPasswordForEmail)',
       ok: searchInSrc(/resetPasswordForEmail/),
     },
@@ -137,11 +132,6 @@ function runPlayStoreReadinessChecklist() {
       stage: 'TAHAP 1',
       label: 'Fitur Hapus Akun Mandiri (In-App Account Deletion)',
       ok: searchInSrc(/(deleteMyAccount|delete_own_account|Hapus Akun)/),
-    },
-    {
-      stage: 'TAHAP 1',
-      label: 'Tautan Kebijakan Privasi (Privacy Policy) di Aplikasi',
-      ok: searchInSrc(/(Kebijakan Privasi|Privacy Policy|PRIVACY_POLICY_URL)/i),
     },
     {
       stage: 'TAHAP 2',

@@ -27,12 +27,10 @@ jest.mock('../src/lib/supabase', () => ({
 import fs from 'fs';
 import path from 'path';
 import { useAuthStore } from '../src/store/useAuthStore';
-import { PRIVACY_POLICY_URL } from '../src/constants/legal';
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-const REPO_ROOT = path.resolve(PROJECT_ROOT, '..');
 
-describe('Tahap 1 Play Store Compliance: Lupa Password, Hapus Akun & Kebijakan Privasi', () => {
+describe('Tahap 1 Keamanan Akun: Lupa Password & Hapus Akun Mandiri', () => {
   beforeEach(() => {
     mockResetPasswordForEmail.mockReset();
     mockSignOut.mockClear();
@@ -78,15 +76,7 @@ describe('Tahap 1 Play Store Compliance: Lupa Password, Hapus Akun & Kebijakan P
     expect(mockSignOut).not.toHaveBeenCalled();
   });
 
-  test('Halaman Kebijakan Privasi HTML, URL legal, dan RPC SQL delete_own_account tersedia', () => {
-    expect(PRIVACY_POLICY_URL.startsWith('https://')).toBe(true);
-
-    const privacyHtmlPath = path.join(REPO_ROOT, 'docs', 'privacy-policy.html');
-    expect(fs.existsSync(privacyHtmlPath)).toBe(true);
-    const html = fs.readFileSync(privacyHtmlPath, 'utf8');
-    expect(html).toContain('Kebijakan Privasi');
-    expect(html).toContain('Hapus Akun');
-
+  test('RPC SQL delete_own_account tersedia di skema Supabase', () => {
     const sqlPath = path.join(PROJECT_ROOT, 'supabase_schema_deepos.sql');
     const sql = fs.readFileSync(sqlPath, 'utf8');
     expect(sql).toContain('CREATE OR REPLACE FUNCTION public.delete_own_account()');

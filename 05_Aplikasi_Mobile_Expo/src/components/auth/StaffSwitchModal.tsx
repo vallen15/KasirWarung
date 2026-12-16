@@ -13,7 +13,6 @@ import { useSecurityStore } from '../../store/useSecurityStore';
 import { useTheme } from '../../hooks/useTheme';
 import { StaffMember, StaffRole } from '../../types/auth.types';
 import { VirtualKeypad } from '../common/VirtualKeypad';
-import { openPrivacyPolicy } from '../../constants/legal';
 import { showConfirm, showAlert } from '../../utils/dialog';
 
 interface StaffSwitchModalProps {
@@ -364,12 +363,6 @@ export const StaffSwitchModal: React.FC<StaffSwitchModalProps> = ({
           </View>
 
           <View style={[styles.legalRow, { borderTopColor: theme.borderSubtle }]}>
-            <Pressable onPress={openPrivacyPolicy} hitSlop={8}>
-              <Text style={[styles.legalLink, { color: theme.textSecondary }]}>
-                Kebijakan Privasi
-              </Text>
-            </Pressable>
-            <Text style={{ color: theme.textMuted, fontSize: 11 }}>•</Text>
             <Pressable
               hitSlop={8}
               onPress={() => {

@@ -16,7 +16,6 @@ import { usePosStore } from '../store/usePosStore';
 import { useInventoryStore } from '../store/useInventoryStore';
 import { useTheme } from '../hooks/useTheme';
 import { ACCENT_PRESETS } from '../constants/theme';
-import { openPrivacyPolicy } from '../constants/legal';
 import { showConfirm, showAlert } from '../utils/dialog';
 import { formatCurrency } from '../utils/formatters';
 import { StaffRole, StaffMember } from '../types/auth.types';
@@ -908,7 +907,7 @@ export const ManageScreen: React.FC = () => {
             <Text style={styles.primarySaveText}>Simpan Profil & Pengaturan</Text>
           </Pressable>
 
-          {/* Kebijakan Privasi & Hapus Akun (Kepatuhan Google Play) */}
+          {/* Keamanan Akun (Hapus Akun Mandiri) */}
           <View
             style={{
               marginTop: 18,
@@ -919,24 +918,8 @@ export const ManageScreen: React.FC = () => {
             }}
           >
             <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-              Privasi &amp; Keamanan Akun
+              Keamanan Akun
             </Text>
-
-            <Pressable
-              onPress={openPrivacyPolicy}
-              style={[
-                styles.secondaryActionBtn,
-                {
-                  backgroundColor: theme.bgSurface,
-                  borderColor: theme.borderMedium,
-                },
-              ]}
-            >
-              <Ionicons name="document-text-outline" size={16} color={theme.accentText} />
-              <Text style={[styles.secondaryActionText, { color: theme.textPrimary }]}>
-                Baca Kebijakan Privasi
-              </Text>
-            </Pressable>
 
             <Pressable
               onPress={() =>
@@ -997,6 +980,11 @@ export const ManageScreen: React.FC = () => {
               </Pressable>
             </View>
 
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: 460 }}
+            >
             <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Nama Menu</Text>
             <TextInput
               style={[
@@ -1079,6 +1067,7 @@ export const ManageScreen: React.FC = () => {
             >
               <Text style={styles.primarySaveText}>Simpan Menu</Text>
             </Pressable>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1106,6 +1095,11 @@ export const ManageScreen: React.FC = () => {
               </Pressable>
             </View>
 
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: 460 }}
+            >
             <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Nama Bahan</Text>
             <TextInput
               style={[
@@ -1184,6 +1178,7 @@ export const ManageScreen: React.FC = () => {
             >
               <Text style={styles.primarySaveText}>Simpan Bahan</Text>
             </Pressable>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1211,6 +1206,11 @@ export const ManageScreen: React.FC = () => {
               </Pressable>
             </View>
 
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: 460 }}
+            >
             <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>Nama Lengkap</Text>
             <TextInput
               style={[
@@ -1306,6 +1306,7 @@ export const ManageScreen: React.FC = () => {
             >
               <Text style={styles.primarySaveText}>Simpan Staf</Text>
             </Pressable>
+            </ScrollView>
           </View>
         </View>
       </Modal>

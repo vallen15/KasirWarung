@@ -12,7 +12,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../store/useAuthStore';
 import { useTheme } from '../hooks/useTheme';
-import { openPrivacyPolicy } from '../constants/legal';
 
 type AuthMode = 'login' | 'register_owner' | 'join_staff';
 
@@ -688,13 +687,6 @@ export const AuthScreen: React.FC = () => {
       <Text style={[styles.footerHint, { color: theme.textMuted }]}>
         Tersinkronisasi otomatis 100% dengan Supabase Cloud & Realtime KDS
       </Text>
-
-      <Pressable onPress={openPrivacyPolicy} style={styles.privacyLinkBtn} hitSlop={8}>
-        <Ionicons name="shield-checkmark-outline" size={13} color={theme.accentText} />
-        <Text style={[styles.privacyLinkText, { color: theme.accentText }]}>
-          Kebijakan Privasi &amp; Ketentuan Data
-        </Text>
-      </Pressable>
     </ScrollView>
   );
 };
@@ -854,18 +846,5 @@ const styles = StyleSheet.create({
   forgotLink: {
     fontSize: 11,
     fontWeight: '700',
-  },
-  privacyLinkBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    marginTop: 10,
-    paddingVertical: 6,
-  },
-  privacyLinkText: {
-    fontSize: 11,
-    fontWeight: '700',
-    textDecorationLine: 'underline',
   },
 });
