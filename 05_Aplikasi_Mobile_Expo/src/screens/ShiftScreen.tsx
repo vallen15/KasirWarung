@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import { ZReportThermalModal } from '../components/shift/ZReportThermalModal';
 import { PinAuthModal } from '../components/security/PinAuthModal';
 import { ZReportData } from '../types/shift.types';
 import { formatCurrency, formatDate } from '../utils/formatters';
+import { analyzeShiftAnomaliesAI } from '../services/aiAssistantService';
 
 export const ShiftScreen: React.FC = () => {
   const theme = useTheme();
@@ -101,14 +102,42 @@ export const ShiftScreen: React.FC = () => {
   const handleSyncCloud = async () => {
     if (!store) return;
     setIsRefreshing(true);
-    await fetchAndHydrateStore(store.id);
-    setIsRefreshing(false);
-    Alert.alert('Tersinkron', 'Data transaksi, stok, dan shift berhasil diperbarui dari Supabase.');
+    try {
+      await fetchAndHydrateStore(store.id);
+      Alert.alert(
+        'Tersinkron',
+        'Data transaksi, stok, dan shift berhasil diperbarui dari Supabase.'
+      );
+    } catch {
+      Alert.alert(
+        'Gagal Sinkronisasi',
+        'Periksa koneksi internet Anda lalu coba lagi.'
+      );
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const inflows = shift.inflows || [];
   const expenses = shift.expenses || [];
   const activeReport = viewingHistoryReport || lastZReport;
+
+  const actualCashPreview = useMemo(() => {
+    const trimmed = physicalCashText.trim();
+    const parsed = trimmed === '' ? expectedCash : parseFloat(trimmed);
+    return Number.isNaN(parsed) ? expectedCash : parsed;
+  }, [physicalCashText, expectedCash]);
+
+  const aiAnomaly = useMemo(
+    () =>
+      analyzeShiftAnomaliesAI({
+        shift,
+        expectedCash,
+        actualCash: actualCashPreview,
+        auditLogs,
+      }),
+    [shift, expectedCash, actualCashPreview, auditLogs]
+  );
 
   return (
     <ScrollView
@@ -343,6 +372,80 @@ export const ShiftScreen: React.FC = () => {
             </View>
           ))
         )}
+      </View>
+
+      {/* AI Detektor Anomali & Anti-Fraud Shift */}
+      <View
+        style={[
+          styles.cardSection,
+          {
+            backgroundColor: theme.bgCard,
+            borderColor:
+              aiAnomaly.level === 'RISIKO_TINGGI'
+                ? theme.dangerBorder
+                : aiAnomaly.level === 'PERLU_DICEK'
+                ? theme.warningBorder
+                : theme.accentBorder,
+          },
+        ]}
+      >
+        <View style={styles.cardHeaderRow}>
+          <View style={styles.titleRow}>
+            <Ionicons
+              name="shield-checkmark-outline"
+              size={15}
+              color={
+                aiAnomaly.level === 'RISIKO_TINGGI'
+                  ? theme.dangerText
+                  : aiAnomaly.level === 'PERLU_DICEK'
+                  ? theme.warningText
+                  : theme.accentText
+              }
+            />
+            <Text style={[styles.cardSectionTitle, { color: theme.textPrimary }]}>
+              AI Detektor Anomali Shift
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.aiRiskPill,
+              {
+                backgroundColor:
+                  aiAnomaly.level === 'RISIKO_TINGGI'
+                    ? theme.dangerSoft
+                    : aiAnomaly.level === 'PERLU_DICEK'
+                    ? theme.warningSoft
+                    : theme.accentSoft,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.aiRiskText,
+                {
+                  color:
+                    aiAnomaly.level === 'RISIKO_TINGGI'
+                      ? theme.dangerText
+                      : aiAnomaly.level === 'PERLU_DICEK'
+                      ? theme.warningText
+                      : theme.accentText,
+                },
+              ]}
+            >
+              {aiAnomaly.level.replace('_', ' ')} ({aiAnomaly.riskScore}/100)
+            </Text>
+          </View>
+        </View>
+
+        <Text style={[styles.aiShiftSummary, { color: theme.textPrimary }]}>
+          {aiAnomaly.summary}
+        </Text>
+
+        {aiAnomaly.findings.map((f, idx) => (
+          <Text key={idx} style={[styles.aiShiftFinding, { color: theme.textSecondary }]}>
+            • {f}
+          </Text>
+        ))}
       </View>
 
       {/* Riwayat Shift & Z-Report */}
@@ -756,4 +859,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   resetBtnText: { fontSize: 11, fontWeight: '700' },
+  aiRiskPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  aiRiskText: { fontSize: 10, fontWeight: '800' },
+  aiShiftSummary: { fontSize: 11, fontWeight: '700', lineHeight: 16 },
+  aiShiftFinding: { fontSize: 11, lineHeight: 16 },
 });

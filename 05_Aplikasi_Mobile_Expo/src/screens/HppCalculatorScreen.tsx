@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -25,11 +25,13 @@ import {
 } from '../utils/hppEngine';
 import { formatCurrency } from '../utils/formatters';
 import { RecipeItem, UnitType } from '../types/inventory.types';
+import { analyzeHppAndShoppingAI } from '../services/aiAssistantService';
 
 export const HppCalculatorScreen: React.FC = () => {
   const theme = useTheme();
   const store = useAuthStore((s) => s.store);
   const syncProductPriceLocal = usePosStore((s) => s.syncProductPriceLocal);
+  const completedOrders = usePosStore((s) => s.completedOrders);
   const {
     inventory,
     recipes,
@@ -59,6 +61,17 @@ export const HppCalculatorScreen: React.FC = () => {
   const maxPortions = activeRecipe ? calculateMaxPortions(activeRecipe, inventory) : 0;
   const targetMarginNum = parseFloat(targetMarginText) || 50;
   const suggestedPrice = calculateSuggestedSellingPrice(totalHpp, targetMarginNum);
+
+  const aiHppAnalysis = useMemo(
+    () =>
+      analyzeHppAndShoppingAI({
+        activeRecipe,
+        inventory,
+        recipes,
+        completedOrders,
+      }),
+    [activeRecipe, inventory, recipes, completedOrders]
+  );
 
   const handleUpdateQty = async (index: number, newQty: number) => {
     if (!store || !activeRecipe) return;
@@ -441,6 +454,78 @@ export const HppCalculatorScreen: React.FC = () => {
         }}
       />
 
+      {/* AI Optimizer HPP & Prediksi Belanja Bahan Pasar */}
+      <View
+        style={[
+          styles.bomCard,
+          { backgroundColor: theme.bgCard, borderColor: theme.accentBorder },
+        ]}
+      >
+        <View style={styles.bomHeader}>
+          <View style={styles.simHeader}>
+            <Ionicons name="sparkles-outline" size={15} color={theme.accentText} />
+            <Text style={[styles.bomTitle, { color: theme.textPrimary }]}>
+              AI Optimizer HPP &amp; Prediksi Belanja
+            </Text>
+          </View>
+          {aiHppAnalysis.totalEstimatedBudget > 0 && (
+            <Text style={[styles.aiBudgetTag, { color: theme.warningText }]}>
+              Est. {formatCurrency(aiHppAnalysis.totalEstimatedBudget)}
+            </Text>
+          )}
+        </View>
+
+        <View
+          style={[
+            styles.aiInsightBox,
+            { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+          ]}
+        >
+          <Text style={[styles.aiInsightText, { color: theme.textPrimary }]}>
+            {aiHppAnalysis.menuCostInsight}
+          </Text>
+        </View>
+
+        {aiHppAnalysis.shoppingList.length === 0 ? (
+          <Text style={[styles.emptyRecipeText, { color: theme.accentText }]}>
+            Semua stok bahan baku saat ini dalam kondisi aman berdasarkan pola penjualan.
+          </Text>
+        ) : (
+          <View style={{ gap: 6 }}>
+            <Text style={[styles.aiShopTitle, { color: theme.textSecondary }]}>
+              Saran Daftar Belanja Pasar ({aiHppAnalysis.shoppingList.length} bahan):
+            </Text>
+            {aiHppAnalysis.shoppingList.slice(0, 6).map((item) => (
+              <View
+                key={item.ingredientId}
+                style={[styles.mutRow, { backgroundColor: theme.bgSurface }]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.mutName, { color: theme.textPrimary }]}>
+                    {item.name} ({item.urgency})
+                  </Text>
+                  <Text style={[styles.mutMeta, { color: theme.textSecondary }]}>
+                    Stok: {item.currentStock} {item.unit} • Beli: +{item.suggestedBuyQty}{' '}
+                    {item.unit}
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.mutAmt,
+                    {
+                      color:
+                        item.urgency === 'KRITIS' ? theme.dangerText : theme.warningText,
+                    },
+                  ]}
+                >
+                  {formatCurrency(item.estimatedCost)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+
       {/* Riwayat Mutasi Stok Bahan Baku */}
       <View
         style={[
@@ -793,4 +878,8 @@ const styles = StyleSheet.create({
   },
   modalSaveBtn: { paddingVertical: 11, borderRadius: 10, alignItems: 'center' },
   modalSaveText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
+  aiBudgetTag: { fontSize: 11, fontWeight: '800' },
+  aiInsightBox: { borderWidth: 1, borderRadius: 10, padding: 10 },
+  aiInsightText: { fontSize: 11, lineHeight: 16, fontWeight: '600' },
+  aiShopTitle: { fontSize: 11, fontWeight: '700' },
 });

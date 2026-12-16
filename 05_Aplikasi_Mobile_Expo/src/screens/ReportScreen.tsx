@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePosStore } from '../store/usePosStore';
@@ -17,6 +18,10 @@ import { MetricCard } from '../components/common/MetricCard';
 import { calculateCartHpp } from '../utils/hppEngine';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { printSalesReport, shareTextOrWhatsApp } from '../utils/printerService';
+import {
+  AiBusinessInsight,
+  analyzeBusinessPerformanceAI,
+} from '../services/aiAssistantService';
 
 type PeriodFilter = 'today' | '7d' | '30d' | 'all';
 
@@ -38,6 +43,8 @@ export const ReportScreen: React.FC = () => {
   const { shift, recordSaleLocal } = useShiftStore();
 
   const [period, setPeriod] = useState<PeriodFilter>('today');
+  const [aiInsight, setAiInsight] = useState<AiBusinessInsight | null>(null);
+  const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
 
   const filteredOrders = useMemo(() => {
     const now = new Date();
@@ -144,6 +151,30 @@ export const ReportScreen: React.FC = () => {
     ].join('\n');
 
     await shareTextOrWhatsApp(text);
+  };
+
+  const handleRunAiAnalysis = async () => {
+    setIsAnalyzingAi(true);
+    try {
+      const result = await analyzeBusinessPerformanceAI({
+        storeName: store?.name || 'DeePOS Warung & Resto',
+        periodLabel: PERIOD_LABELS[period],
+        orderCount: filteredOrders.length,
+        totalRevenue: metrics.totalRevenue,
+        totalHpp: metrics.totalHpp,
+        grossProfit: metrics.grossProfit,
+        marginPercent: metrics.marginPercent,
+        cashTotal: metrics.cashTotal,
+        qrisTotal: metrics.qrisTotal,
+        debtTotal: metrics.debtTotal,
+        unpaidDebtCount: unpaidDebts.length,
+        topMenus: metrics.topMenus,
+        inventory,
+      });
+      setAiInsight(result);
+    } finally {
+      setIsAnalyzingAi(false);
+    }
   };
 
   const handlePrintReport = async () => {
@@ -280,6 +311,112 @@ export const ReportScreen: React.FC = () => {
           value={`${metrics.marginPercent.toFixed(1)}%`}
           variant={metrics.marginPercent < 20 ? 'amber' : 'emerald'}
         />
+      </View>
+
+      {/* Asisten Analis Bisnis AI */}
+      <View
+        style={[
+          styles.sectionCard,
+          { backgroundColor: theme.bgCard, borderColor: theme.accentBorder },
+        ]}
+      >
+        <View style={styles.aiHeaderRow}>
+          <View style={styles.aiTitleRow}>
+            <Ionicons name="sparkles-outline" size={16} color={theme.accentText} />
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+              Asisten Analis Bisnis AI
+            </Text>
+          </View>
+          <Pressable
+            onPress={handleRunAiAnalysis}
+            disabled={isAnalyzingAi}
+            style={[
+              styles.aiRunBtn,
+              { backgroundColor: theme.accent },
+            ]}
+          >
+            {isAnalyzingAi ? (
+              <ActivityIndicator size="small" color="#ffffff" />
+            ) : (
+              <>
+                <Ionicons name="flash-outline" size={13} color="#ffffff" />
+                <Text style={styles.aiRunBtnText}>
+                  {aiInsight ? 'Analisis Ulang' : 'Analisis AI'}
+                </Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+
+        {!aiInsight ? (
+          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+            Ketuk "Analisis AI" untuk mendapatkan ringkasan kesehatan laba, saran promo bundling, dan peringatan stok/piutang otomatis dari data {PERIOD_LABELS[period]}.
+          </Text>
+        ) : (
+          <View style={styles.aiBody}>
+            <View style={styles.aiBadgeRow}>
+              <View
+                style={[
+                  styles.aiStatusPill,
+                  {
+                    backgroundColor:
+                      aiInsight.healthStatus === 'SEHAT'
+                        ? theme.accentSoft
+                        : aiInsight.healthStatus === 'KRITIS'
+                        ? theme.dangerSoft
+                        : theme.warningSoft,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.aiStatusText,
+                    {
+                      color:
+                        aiInsight.healthStatus === 'SEHAT'
+                          ? theme.accentText
+                          : aiInsight.healthStatus === 'KRITIS'
+                          ? theme.dangerText
+                          : theme.warningText,
+                    },
+                  ]}
+                >
+                  STATUS: {aiInsight.healthStatus.replace('_', ' ')}
+                </Text>
+              </View>
+              <Text style={[styles.aiMetaText, { color: theme.textMuted }]}>
+                {aiInsight.source === 'gemini_cloud' ? 'Gemini Cloud AI' : 'Smart AI Engine'} •{' '}
+                {aiInsight.generatedAt}
+              </Text>
+            </View>
+
+            <Text style={[styles.aiHeadline, { color: theme.textPrimary }]}>
+              {aiInsight.headline}
+            </Text>
+
+            {aiInsight.highlights.map((h, i) => (
+              <Text key={`h-${i}`} style={[styles.aiBullet, { color: theme.textSecondary }]}>
+                • {h}
+              </Text>
+            ))}
+
+            <View
+              style={[
+                styles.aiRecBox,
+                { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+              ]}
+            >
+              <Text style={[styles.aiRecTitle, { color: theme.accentText }]}>
+                Rekomendasi Aksi AI:
+              </Text>
+              {aiInsight.recommendations.map((rec, i) => (
+                <Text key={`r-${i}`} style={[styles.aiBullet, { color: theme.textPrimary }]}>
+                  {i + 1}. {rec}
+                </Text>
+              ))}
+            </View>
+          </View>
+        )}
       </View>
 
       {/* Metode Pembayaran */}
@@ -484,4 +621,72 @@ const styles = StyleSheet.create({
   settleRow: { flexDirection: 'row', gap: 8 },
   settleBtn: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
   settleBtnText: { color: '#ffffff', fontSize: 11, fontWeight: '800' },
+  aiHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  aiTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  aiRunBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  aiRunBtnText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  aiBody: {
+    gap: 6,
+  },
+  aiBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  aiStatusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  aiStatusText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  aiMetaText: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  aiHeadline: {
+    fontSize: 12,
+    fontWeight: '800',
+    lineHeight: 17,
+  },
+  aiBullet: {
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  aiRecBox: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    gap: 4,
+    marginTop: 4,
+  },
+  aiRecTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    marginBottom: 2,
+  },
 });
