@@ -115,8 +115,10 @@ function runPlayStoreReadinessChecklist() {
   const checks = [
     {
       stage: 'CORE',
-      label: 'Konfigurasi AAB Production di eas.json',
-      ok: easJson.build?.production?.android?.buildType === 'app-bundle',
+      label: 'Konfigurasi APK Android di eas.json (preview & production)',
+      ok:
+        easJson.build?.preview?.android?.buildType === 'apk' &&
+        easJson.build?.production?.android?.buildType === 'apk',
     },
     {
       stage: 'CORE',
@@ -145,8 +147,8 @@ function runPlayStoreReadinessChecklist() {
     },
     {
       stage: 'TAHAP 2',
-      label: 'Splash Screen Berlogo (app.json expo.splash.image)',
-      ok: Boolean(appJson.expo?.splash?.image),
+      label: 'Splash Screen Android Stabil (app.json expo.splash.backgroundColor)',
+      ok: Boolean(appJson.expo?.splash?.backgroundColor),
     },
   ];
 

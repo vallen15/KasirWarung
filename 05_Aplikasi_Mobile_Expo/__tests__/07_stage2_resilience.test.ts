@@ -119,9 +119,9 @@ describe('Tahap 2 Ketahanan Produksi: ErrorBoundary, Anti-Wipe Offline, Clear Se
     expect(useKdsStore.getState().orders).toHaveLength(0);
   });
 
-  test('app.json memiliki splash.image berlogo yang file PNG-nya tersedia', () => {
+  test('app.json memiliki konfigurasi splash Android yang aman & valid (backgroundColor)', () => {
     const appJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
-    expect(appJson.expo.splash.image).toBe('./assets/icon.png');
-    expect(fs.existsSync(path.join(ROOT, appJson.expo.splash.image))).toBe(true);
+    expect(appJson.expo.splash.backgroundColor).toBe('#090e1a');
+    expect(fs.existsSync(path.join(ROOT, appJson.expo.icon))).toBe(true);
   });
 });

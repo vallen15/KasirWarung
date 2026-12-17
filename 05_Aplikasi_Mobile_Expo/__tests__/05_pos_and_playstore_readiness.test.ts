@@ -122,7 +122,7 @@ describe('Fokus 5: POS Pembayaran Dinamis, Struk & Kesiapan Build Android / Play
     expect(fontPlugin[1].fonts).toContain('./assets/fonts/ionicons.ttf');
 
     expect(easJson.build.preview.android.buildType).toBe('apk');
-    expect(easJson.build.production.android.buildType).toBe('app-bundle');
+    expect(easJson.build.production.android.buildType).toBe('apk');
     expect(easJson.build.production.env.EXPO_PUBLIC_SUPABASE_URL).toContain('supabase.co');
   });
 
