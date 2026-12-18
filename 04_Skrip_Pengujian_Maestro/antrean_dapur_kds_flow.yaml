@@ -25,7 +25,7 @@ appId: com.bytestorm.warungpos
 - tapOn: "Tandai Siap Saji ✓"
 - assertVisible: "Siap Saji"
 - tapOn: "Pesanan Selesai / Disajikan ✓"
-# 3. Buat pesanan kedua untuk menguji fitur Batalkan Pesanan di Dapur + Otorisasi PIN Owner (1234)
+# 3. Buat pesanan kedua untuk menguji fitur Batalkan Pesanan di Dapur (Konfirmasi Langsung)
 - tapOn: "Kasir"
 - tapOn: "Ayam Geprek Sambal Bawang"
 - tapOn: "Buka Keranjang Pesanan"
@@ -39,13 +39,6 @@ appId: com.bytestorm.warungpos
 - tapOn: "Antrean Dapur"
 - assertVisible: "Batalkan Pesanan"
 - tapOn: "Batalkan Pesanan"
-- assertVisible: "Otorisasi PIN Supervisor"
-- tapOn:
-    id: "keypad-btn-1"
-- tapOn:
-    id: "keypad-btn-2"
-- tapOn:
-    id: "keypad-btn-3"
-- tapOn:
-    id: "keypad-btn-4"
+- assertVisible: "Batalkan Pesanan Dapur?"
+- tapOn: "Ya, Batalkan"
 - assertVisible: "Pesanan Dibatalkan"

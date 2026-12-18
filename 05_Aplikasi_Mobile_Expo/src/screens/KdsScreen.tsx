@@ -13,11 +13,11 @@ import { useKdsStore } from '../store/useKdsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useInventoryStore } from '../store/useInventoryStore';
 import { KdsticketCard } from '../components/kds/KdsticketCard';
-import { PinAuthModal } from '../components/security/PinAuthModal';
 import { KdsStatus, KdsOrder, KitchenStation } from '../types/kds.types';
 import { useTheme } from '../hooks/useTheme';
 import { formatTime } from '../utils/formatters';
 import { printKitchenChecker } from '../utils/printerService';
+import { showConfirm } from '../utils/dialog';
 
 export const KdsScreen: React.FC = () => {
   const theme = useTheme();
@@ -38,7 +38,6 @@ export const KdsScreen: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<'active' | 'history'>('active');
   const [checkerOrder, setCheckerOrder] = useState<KdsOrder | null>(null);
-  const [pendingCancelOrder, setPendingCancelOrder] = useState<KdsOrder | null>(null);
 
   const stationMatchedOrders =
     stationFilter === 'all'
@@ -87,35 +86,43 @@ export const KdsScreen: React.FC = () => {
     }
   };
 
-  const handleConfirmCancelOrder = async () => {
-    if (!pendingCancelOrder) return;
-    const target = pendingCancelOrder;
-    setPendingCancelOrder(null);
-
-    const res = await cancelOrder({
-      orderId: target.id,
-      storeId: store?.id,
-      cancelledBy: activeStaff?.fullName || 'Dapur',
-      reason:
+  const handleRequestCancelOrder = (target: KdsOrder) => {
+    const orderLabel = `${target.orderCode || target.id} (${target.table})`;
+    showConfirm({
+      title: 'Batalkan Pesanan Dapur?',
+      message:
         target.status === 'waiting'
-          ? 'Dibatalkan di Dapur sebelum dimasak (stok dikembalikan)'
-          : 'Dibatalkan di Dapur saat proses memasak',
+          ? `Yakin ingin membatalkan pesanan ${orderLabel}? Stok bahan baku akan otomatis dikembalikan ke gudang.`
+          : `Yakin ingin membatalkan pesanan ${orderLabel} yang sedang dimasak?`,
+      confirmText: 'Ya, Batalkan',
+      cancelText: 'Tidak',
+      destructive: true,
+      onConfirm: async () => {
+        const res = await cancelOrder({
+          orderId: target.id,
+          storeId: store?.id,
+          cancelledBy: activeStaff?.fullName || 'Dapur',
+          reason:
+            target.status === 'waiting'
+              ? 'Dibatalkan oleh Dapur sebelum dimasak (stok dikembalikan)'
+              : 'Dibatalkan oleh Dapur saat proses memasak',
+        });
+
+        if (res.success) {
+          if (store?.id && target.status === 'waiting') {
+            await restoreStockInSupabase(store.id, target.items, target.orderCode || target.id);
+          }
+          Alert.alert(
+            'Pesanan Dibatalkan',
+            target.status === 'waiting'
+              ? `Tiket ${orderLabel} berhasil dibatalkan & stok bahan baku dikembalikan ke gudang.`
+              : `Tiket ${orderLabel} berhasil dibatalkan.`
+          );
+        } else {
+          Alert.alert('Gagal Membatalkan', res.message || 'Coba lagi.');
+        }
+      },
     });
-
-    if (res.success) {
-      // Kembalikan stok bahan baku ke gudang jika pesanan belum mulai dimasak (waiting)
-      if (store?.id && target.status === 'waiting') {
-        await restoreStockInSupabase(store.id, target.items, target.orderCode || target.id);
-      }
-      Alert.alert(
-        'Pesanan Dibatalkan',
-        target.status === 'waiting'
-          ? `Tiket ${target.orderCode || target.id} (${target.table}) dibatalkan & stok bahan baku dikembalikan ke gudang.`
-          : `Tiket ${target.orderCode || target.id} (${target.table}) dibatalkan & tercatat di Audit Log.`
-      );
-    } else {
-      Alert.alert('Gagal Membatalkan', res.message || 'Coba lagi.');
-    }
   };
 
   return (
@@ -291,7 +298,7 @@ export const KdsScreen: React.FC = () => {
                   order={order}
                   stationFilter={stationFilter}
                   onAdvanceStatus={handleAdvance}
-                  onCancelOrder={setPendingCancelOrder}
+                  onCancelOrder={handleRequestCancelOrder}
                   onPreviewChecker={setCheckerOrder}
                 />
               ))
@@ -443,18 +450,6 @@ export const KdsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
-      {/* Modal Otorisasi PIN Owner untuk Batalkan Pesanan Dapur */}
-      <PinAuthModal
-        visible={Boolean(pendingCancelOrder)}
-        actionTitle={
-          pendingCancelOrder
-            ? `Batalkan Pesanan Dapur ${pendingCancelOrder.orderCode || pendingCancelOrder.id} (${pendingCancelOrder.table})`
-            : 'Batalkan Pesanan Dapur'
-        }
-        cashierName={activeStaff?.fullName || 'Dapur'}
-        onClose={() => setPendingCancelOrder(null)}
-        onSuccess={handleConfirmCancelOrder}
-      />
     </ScrollView>
   );
 };

@@ -180,7 +180,7 @@ export const useKdsStore = create<KdsState>()((set, get) => ({
     orderId,
     storeId,
     cancelledBy = 'Dapur',
-    reason = 'Dibatalkan oleh Dapur (Otorisasi PIN Owner)',
+    reason = 'Dibatalkan oleh Dapur',
   }) => {
     const state = get();
     const target = state.orders.find((o) => o.id === orderId);
@@ -203,7 +203,7 @@ export const useKdsStore = create<KdsState>()((set, get) => ({
           store_id: storeId,
           action: `BATAL PESANAN DAPUR (${target.orderCode || target.id})`,
           requester_name: cancelledBy,
-          authorizer_name: 'Owner (PIN)',
+          authorizer_name: `${cancelledBy} (Dapur)`,
           reason: `${target.table} • ${reason}`,
         });
       } catch {
