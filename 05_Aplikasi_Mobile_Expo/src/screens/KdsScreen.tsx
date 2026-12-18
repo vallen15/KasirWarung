@@ -11,7 +11,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useKdsStore } from '../store/useKdsStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useInventoryStore } from '../store/useInventoryStore';
 import { KdsticketCard } from '../components/kds/KdsticketCard';
+import { PinAuthModal } from '../components/security/PinAuthModal';
 import { KdsStatus, KdsOrder, KitchenStation } from '../types/kds.types';
 import { useTheme } from '../hooks/useTheme';
 import { formatTime } from '../utils/formatters';
@@ -20,6 +22,8 @@ import { printKitchenChecker } from '../utils/printerService';
 export const KdsScreen: React.FC = () => {
   const theme = useTheme();
   const store = useAuthStore((s) => s.store);
+  const activeStaff = useAuthStore((s) => s.activeStaff);
+  const restoreStockInSupabase = useInventoryStore((s) => s.restoreStockInSupabase);
   const {
     orders,
     completedHistory,
@@ -29,10 +33,12 @@ export const KdsScreen: React.FC = () => {
     setStationFilter,
     advanceOrderStatus,
     recallOrder,
+    cancelOrder,
   } = useKdsStore();
 
   const [viewMode, setViewMode] = useState<'active' | 'history'>('active');
   const [checkerOrder, setCheckerOrder] = useState<KdsOrder | null>(null);
+  const [pendingCancelOrder, setPendingCancelOrder] = useState<KdsOrder | null>(null);
 
   const stationMatchedOrders =
     stationFilter === 'all'
@@ -78,6 +84,37 @@ export const KdsScreen: React.FC = () => {
       Alert.alert('Tiket Dikembalikan', 'Pesanan berhasil dikembalikan ke antrean dapur (Siap Saji).');
     } else if (res.message) {
       Alert.alert('Gagal Recall', res.message);
+    }
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!pendingCancelOrder) return;
+    const target = pendingCancelOrder;
+    setPendingCancelOrder(null);
+
+    const res = await cancelOrder({
+      orderId: target.id,
+      storeId: store?.id,
+      cancelledBy: activeStaff?.fullName || 'Dapur',
+      reason:
+        target.status === 'waiting'
+          ? 'Dibatalkan di Dapur sebelum dimasak (stok dikembalikan)'
+          : 'Dibatalkan di Dapur saat proses memasak',
+    });
+
+    if (res.success) {
+      // Kembalikan stok bahan baku ke gudang jika pesanan belum mulai dimasak (waiting)
+      if (store?.id && target.status === 'waiting') {
+        await restoreStockInSupabase(store.id, target.items, target.orderCode || target.id);
+      }
+      Alert.alert(
+        'Pesanan Dibatalkan',
+        target.status === 'waiting'
+          ? `Tiket ${target.orderCode || target.id} (${target.table}) dibatalkan & stok bahan baku dikembalikan ke gudang.`
+          : `Tiket ${target.orderCode || target.id} (${target.table}) dibatalkan & tercatat di Audit Log.`
+      );
+    } else {
+      Alert.alert('Gagal Membatalkan', res.message || 'Coba lagi.');
     }
   };
 
@@ -254,6 +291,7 @@ export const KdsScreen: React.FC = () => {
                   order={order}
                   stationFilter={stationFilter}
                   onAdvanceStatus={handleAdvance}
+                  onCancelOrder={setPendingCancelOrder}
                   onPreviewChecker={setCheckerOrder}
                 />
               ))
@@ -294,9 +332,25 @@ export const KdsScreen: React.FC = () => {
                     <Text style={[styles.historyCode, { color: theme.textSecondary }]}>
                       {ord.orderCode || ord.id}
                     </Text>
+                    {ord.isCancelled && (
+                      <View
+                        style={[
+                          styles.cancelledPill,
+                          {
+                            backgroundColor: theme.dangerSoft,
+                            borderColor: theme.dangerBorder,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.cancelledPillText, { color: theme.dangerText }]}>
+                          DIBATALKAN
+                        </Text>
+                      </View>
+                    )}
                   </View>
                   <Text style={[styles.historyTime, { color: theme.textMuted }]}>
-                    Selesai {ord.completedAt ? formatTime(new Date(ord.completedAt)) : ''}
+                    {ord.isCancelled ? 'Batal' : 'Selesai'}{' '}
+                    {ord.completedAt ? formatTime(new Date(ord.completedAt)) : ''}
                   </Text>
                 </View>
 
@@ -308,18 +362,20 @@ export const KdsScreen: React.FC = () => {
                   ))}
                 </View>
 
-                <Pressable
-                  onPress={() => handleRecall(ord.id)}
-                  style={[
-                    styles.recallBtn,
-                    { backgroundColor: theme.infoSoft, borderColor: theme.infoBorder },
-                  ]}
-                >
-                  <Ionicons name="return-up-back-outline" size={14} color={theme.infoText} />
-                  <Text style={[styles.recallText, { color: theme.infoText }]}>
-                    Recall ke Antrean Aktif
-                  </Text>
-                </Pressable>
+                {!ord.isCancelled && (
+                  <Pressable
+                    onPress={() => handleRecall(ord.id)}
+                    style={[
+                      styles.recallBtn,
+                      { backgroundColor: theme.infoSoft, borderColor: theme.infoBorder },
+                    ]}
+                  >
+                    <Ionicons name="return-up-back-outline" size={14} color={theme.infoText} />
+                    <Text style={[styles.recallText, { color: theme.infoText }]}>
+                      Recall ke Antrean Aktif
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             ))
           )}
@@ -387,6 +443,18 @@ export const KdsScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+      {/* Modal Otorisasi PIN Owner untuk Batalkan Pesanan Dapur */}
+      <PinAuthModal
+        visible={Boolean(pendingCancelOrder)}
+        actionTitle={
+          pendingCancelOrder
+            ? `Batalkan Pesanan Dapur ${pendingCancelOrder.orderCode || pendingCancelOrder.id} (${pendingCancelOrder.table})`
+            : 'Batalkan Pesanan Dapur'
+        }
+        cashierName={activeStaff?.fullName || 'Dapur'}
+        onClose={() => setPendingCancelOrder(null)}
+        onSuccess={handleConfirmCancelOrder}
+      />
     </ScrollView>
   );
 };
@@ -554,4 +622,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   checkerCloseText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
+  cancelledPill: {
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 5,
+  },
+  cancelledPillText: {
+    fontSize: 8,
+    fontWeight: '900',
+  },
 });

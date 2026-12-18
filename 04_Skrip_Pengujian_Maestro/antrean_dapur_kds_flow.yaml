@@ -1,8 +1,9 @@
-# Skrip Otomasi Maestro - Fokus 2: Manajemen Antrean Pesanan Aktif Dapur (KDS Multi-Dapur)
+# Skrip Otomasi Maestro - Fokus 2: Manajemen Antrean Pesanan Aktif Dapur (KDS Multi-Dapur + Batalkan Pesanan PIN)
 # Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
 appId: com.bytestorm.warungpos
 ---
 - launchApp
+# 1. Buat pesanan pertama untuk diuji alur selesai (Waiting -> Cooking -> Ready -> Selesai)
 - tapOn: "Ayam Geprek Sambal Bawang"
 - tapOn: "Buka Keranjang Pesanan"
 - tapOn:
@@ -14,7 +15,7 @@ appId: com.bytestorm.warungpos
 - assertVisible: "Tersimpan di Supabase Cloud & Terkirim ke Dapur!"
 - tapOn:
     id: "btn-close-receipt"
-# Verifikasi Antrean Dapur KDS (FIFO & Transisi Status AC-2.3)
+# 2. Verifikasi Antrean Dapur KDS (FIFO & Transisi Status AC-2.3)
 - tapOn: "Antrean Dapur"
 - assertVisible: "Antrean Pesanan Dapur Aktif"
 - tapOn: "Dapur Makanan"
@@ -24,3 +25,27 @@ appId: com.bytestorm.warungpos
 - tapOn: "Tandai Siap Saji ✓"
 - assertVisible: "Siap Saji"
 - tapOn: "Pesanan Selesai / Disajikan ✓"
+# 3. Buat pesanan kedua untuk menguji fitur Batalkan Pesanan di Dapur + Otorisasi PIN Owner (1234)
+- tapOn: "Kasir"
+- tapOn: "Ayam Geprek Sambal Bawang"
+- tapOn: "Buka Keranjang Pesanan"
+- tapOn:
+    id: "btn-pay-and-send"
+- tapOn: "Uang Pas"
+- tapOn:
+    id: "btn-confirm-payment"
+- tapOn:
+    id: "btn-close-receipt"
+- tapOn: "Antrean Dapur"
+- assertVisible: "Batalkan Pesanan"
+- tapOn: "Batalkan Pesanan"
+- assertVisible: "Otorisasi PIN Supervisor"
+- tapOn:
+    id: "keypad-btn-1"
+- tapOn:
+    id: "keypad-btn-2"
+- tapOn:
+    id: "keypad-btn-3"
+- tapOn:
+    id: "keypad-btn-4"
+- assertVisible: "Pesanan Dibatalkan"

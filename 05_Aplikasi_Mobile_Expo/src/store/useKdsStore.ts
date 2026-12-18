@@ -26,6 +26,12 @@ interface KdsState {
     orderId: string,
     storeId?: string
   ) => Promise<{ success: boolean; message?: string }>;
+  cancelOrder: (params: {
+    orderId: string;
+    storeId?: string;
+    cancelledBy?: string;
+    reason?: string;
+  }) => Promise<{ success: boolean; cancelledOrder?: KdsOrder; message?: string }>;
   resetKds: () => void;
 }
 
@@ -142,6 +148,12 @@ export const useKdsStore = create<KdsState>()((set, get) => ({
     if (!target) {
       return { success: false, message: 'Tiket riwayat tidak ditemukan.' };
     }
+    if (target.isCancelled) {
+      return {
+        success: false,
+        message: 'Pesanan yang sudah dibatalkan tidak dapat di-Recall kembali.',
+      };
+    }
 
     const { error } = await supabase
       .from('orders')
@@ -162,6 +174,57 @@ export const useKdsStore = create<KdsState>()((set, get) => ({
     });
 
     return { success: true };
+  },
+
+  cancelOrder: async ({
+    orderId,
+    storeId,
+    cancelledBy = 'Dapur',
+    reason = 'Dibatalkan oleh Dapur (Otorisasi PIN Owner)',
+  }) => {
+    const state = get();
+    const target = state.orders.find((o) => o.id === orderId);
+    if (!target) {
+      return { success: false, message: 'Tiket pesanan aktif tidak ditemukan.' };
+    }
+
+    const { error } = await supabase
+      .from('orders')
+      .update({ kds_status: 'cancelled' })
+      .eq('id', orderId);
+
+    if (error) {
+      return { success: false, message: error.message };
+    }
+
+    if (storeId) {
+      try {
+        await supabase.from('audit_logs').insert({
+          store_id: storeId,
+          action: `BATAL PESANAN DAPUR (${target.orderCode || target.id})`,
+          requester_name: cancelledBy,
+          authorizer_name: 'Owner (PIN)',
+          reason: `${target.table} • ${reason}`,
+        });
+      } catch {
+        // Non-blocking audit log write
+      }
+    }
+
+    const archivedCancelled: KdsOrder = {
+      ...target,
+      isCancelled: true,
+      cancelledAt: Date.now(),
+      completedAt: Date.now(),
+      cancelReason: reason,
+    };
+
+    set({
+      orders: state.orders.filter((o) => o.id !== orderId),
+      completedHistory: [archivedCancelled, ...state.completedHistory].slice(0, 50),
+    });
+
+    return { success: true, cancelledOrder: target };
   },
 
   resetKds: () => {

@@ -18,6 +18,7 @@ import { useTheme } from '../hooks/useTheme';
 import { ACCENT_PRESETS } from '../constants/theme';
 import { showConfirm, showAlert } from '../utils/dialog';
 import { formatCurrency } from '../utils/formatters';
+import { calculateMaxPortions, findRecipeForProduct } from '../utils/hppEngine';
 import { StaffRole, StaffMember } from '../types/auth.types';
 import { Product } from '../types/pos.types';
 import { Ingredient, UnitType } from '../types/inventory.types';
@@ -53,7 +54,9 @@ export const ManageScreen: React.FC = () => {
 
   const {
     inventory,
+    recipes,
     addNewIngredient,
+    addExistingIngredientToRecipe,
     updateIngredient,
     deleteIngredient,
     restockSingle,
@@ -73,6 +76,10 @@ export const ManageScreen: React.FC = () => {
   const [prodCategory, setProdCategory] = useState('');
   const [prodDesc, setProdDesc] = useState('');
   const [prodImg, setProdImg] = useState('');
+  const [prodStockMode, setProdStockMode] = useState<'quick' | 'warehouse'>('quick');
+  const [prodInitialStock, setProdInitialStock] = useState('20');
+  const [prodLinkedIngId, setProdLinkedIngId] = useState('');
+  const [prodLinkedQty, setProdLinkedQty] = useState('100');
 
   // Ingredient Modal States
   const [isIngModalVisible, setIsIngModalVisible] = useState(false);
@@ -108,6 +115,10 @@ export const ManageScreen: React.FC = () => {
     setProdCategory(categories[0]?.name || 'Makanan');
     setProdDesc('');
     setProdImg('');
+    setProdStockMode('quick');
+    setProdInitialStock('20');
+    setProdLinkedIngId(Object.keys(inventory)[0] || '');
+    setProdLinkedQty('100');
     setIsProductModalVisible(true);
   };
 
@@ -118,6 +129,14 @@ export const ManageScreen: React.FC = () => {
     setProdCategory(p.category);
     setProdDesc(p.description || '');
     setProdImg(p.imageUrl || '');
+    const existingRecipe = findRecipeForProduct(recipes, p.id, p.name, p.recipeId);
+    const maxP = existingRecipe ? calculateMaxPortions(existingRecipe, inventory) : 999;
+    setProdStockMode(existingRecipe && existingRecipe.ingredients.length > 0 ? 'warehouse' : 'quick');
+    setProdInitialStock(maxP < 999 ? String(maxP) : '');
+    setProdLinkedIngId(existingRecipe?.ingredients[0]?.invKey || Object.keys(inventory)[0] || '');
+    setProdLinkedQty(
+      existingRecipe?.ingredients[0]?.qty ? String(existingRecipe.ingredients[0].qty) : '100'
+    );
     setIsProductModalVisible(true);
   };
 
@@ -142,6 +161,38 @@ export const ManageScreen: React.FC = () => {
         menuName: prodName.trim(),
         sellingPrice: priceNum,
       });
+
+      const existingRecipe = findRecipeForProduct(
+        recipes,
+        editingProduct.id,
+        prodName.trim(),
+        editingProduct.recipeId
+      );
+      if (prodStockMode === 'warehouse' && prodLinkedIngId) {
+        const qtyNum = parseFloat(prodLinkedQty);
+        const alreadyLinked = existingRecipe?.ingredients.some(
+          (ri) => ri.invKey === prodLinkedIngId
+        );
+        if (!alreadyLinked && !isNaN(qtyNum) && qtyNum > 0) {
+          await addExistingIngredientToRecipe(store.id, editingProduct.id, prodLinkedIngId, qtyNum);
+        }
+      } else if (
+        prodStockMode === 'quick' &&
+        (!existingRecipe || existingRecipe.ingredients.length === 0)
+      ) {
+        const initStock = parseFloat(prodInitialStock);
+        if (!isNaN(initStock) && initStock >= 0) {
+          await addNewIngredient({
+            storeId: store.id,
+            name: `Stok ${prodName.trim()}`,
+            unit: 'pcs',
+            cost: Math.max(100, Math.round((priceNum || 10000) * 0.5)),
+            stock: initStock,
+            targetRecipeKey: editingProduct.id,
+            recipeQty: 1,
+          });
+        }
+      }
     } else {
       const res = await addProduct(store.id, {
         name: prodName,
@@ -161,6 +212,31 @@ export const ManageScreen: React.FC = () => {
           menuName: res.product.name,
           sellingPrice: res.product.price,
         });
+
+        if (prodStockMode === 'warehouse' && prodLinkedIngId) {
+          const qtyNum = parseFloat(prodLinkedQty);
+          if (!isNaN(qtyNum) && qtyNum > 0) {
+            await addExistingIngredientToRecipe(
+              store.id,
+              res.product.id,
+              prodLinkedIngId,
+              qtyNum
+            );
+          }
+        } else if (prodStockMode === 'quick' && prodInitialStock.trim() !== '') {
+          const initStock = parseFloat(prodInitialStock);
+          if (!isNaN(initStock) && initStock >= 0) {
+            await addNewIngredient({
+              storeId: store.id,
+              name: `Stok ${res.product.name}`,
+              unit: 'pcs',
+              cost: Math.max(100, Math.round((res.product.price || 10000) * 0.5)),
+              stock: initStock,
+              targetRecipeKey: res.product.id,
+              recipeQty: 1,
+            });
+          }
+        }
       }
     }
     setIsProductModalVisible(false);
@@ -350,6 +426,8 @@ export const ManageScreen: React.FC = () => {
               </Text>
               <Pressable
                 onPress={openNewProductModal}
+                testID="btn-add-menu"
+                accessibilityLabel="Menu Baru"
                 style={[styles.addSmallBtn, { backgroundColor: theme.accent }]}
               >
                 <Ionicons name="add" size={14} color="#fff" />
@@ -357,12 +435,16 @@ export const ManageScreen: React.FC = () => {
               </Pressable>
             </View>
 
-            {products.map((p) => (
+            {products.map((p) => {
+              const rec = findRecipeForProduct(recipes, p.id, p.name, p.recipeId);
+              const maxPortions = rec ? calculateMaxPortions(rec, inventory) : 999;
+              const isOut = maxPortions <= 0;
+              return (
               <View
                 key={p.id}
                 style={[
                   styles.itemRow,
-                  { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+                  { backgroundColor: theme.bgSurface, borderColor: isOut ? theme.dangerBorder : theme.borderSubtle },
                 ]}
               >
                 <View style={{ flex: 1 }}>
@@ -372,6 +454,25 @@ export const ManageScreen: React.FC = () => {
                   <Text style={[styles.itemSub, { color: theme.textSecondary }]}>
                     {p.category} • {formatCurrency(p.price)}
                     {p.isAvailable === false ? ' • Nonaktif' : ''}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.itemSub,
+                      {
+                        color: isOut
+                          ? theme.dangerText
+                          : maxPortions < 999
+                          ? theme.accentText
+                          : theme.textMuted,
+                        fontWeight: '700',
+                      },
+                    ]}
+                  >
+                    {isOut
+                      ? 'HABIS (Salah satu bahan gudang kosong)'
+                      : maxPortions < 999
+                      ? `Stok Gudang: ${maxPortions} porsi (${rec?.ingredients.length || 0} bahan)`
+                      : 'Belum terhubung ke bahan gudang'}
                   </Text>
                 </View>
                 <View style={styles.rowActions}>
@@ -424,7 +525,8 @@ export const ManageScreen: React.FC = () => {
                   </Pressable>
                 </View>
               </View>
-            ))}
+              );
+            })}
           </View>
 
           {/* Kategori */}
@@ -997,6 +1099,8 @@ export const ManageScreen: React.FC = () => {
               ]}
               value={prodName}
               onChangeText={setProdName}
+              testID="input-prod-name"
+              accessibilityLabel="Nama Menu"
               placeholder="Contoh: Soto Ayam Lamongan"
               placeholderTextColor={theme.textMuted}
             />
@@ -1014,6 +1118,8 @@ export const ManageScreen: React.FC = () => {
               value={prodPrice}
               onChangeText={setProdPrice}
               keyboardType="numeric"
+              testID="input-prod-price"
+              accessibilityLabel="Harga Jual"
               placeholder="20000"
               placeholderTextColor={theme.textMuted}
             />
@@ -1061,8 +1167,188 @@ export const ManageScreen: React.FC = () => {
               autoCapitalize="none"
             />
 
+            {/* Koneksi Stok & Gudang (Resep BOM) */}
+            <View
+              style={[
+                styles.stockLinkBox,
+                { backgroundColor: theme.bgSurface, borderColor: theme.borderSubtle },
+              ]}
+            >
+              <Text style={[styles.stockLinkTitle, { color: theme.textPrimary }]}>
+                Jumlah Stok &amp; Koneksi Gudang
+              </Text>
+              <Text style={[styles.stockLinkSub, { color: theme.textSecondary }]}>
+                Stok menu otomatis berkurang saat terjual dan langsung berstatus HABIS di Kasir jika salah satu bahan gudang kosong.
+              </Text>
+
+              <View style={styles.twoColRow}>
+                <Pressable
+                  onPress={() => setProdStockMode('quick')}
+                  style={[
+                    styles.unitPickBtn,
+                    {
+                      flex: 1,
+                      alignItems: 'center',
+                      backgroundColor: prodStockMode === 'quick' ? theme.accent : theme.bgCard,
+                      borderColor: prodStockMode === 'quick' ? theme.accent : theme.borderSubtle,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: prodStockMode === 'quick' ? '#fff' : theme.textSecondary,
+                      fontSize: 10,
+                      fontWeight: '700',
+                    }}
+                  >
+                    Stok Porsi ke Gudang
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setProdStockMode('warehouse')}
+                  style={[
+                    styles.unitPickBtn,
+                    {
+                      flex: 1,
+                      alignItems: 'center',
+                      backgroundColor: prodStockMode === 'warehouse' ? theme.accent : theme.bgCard,
+                      borderColor: prodStockMode === 'warehouse' ? theme.accent : theme.borderSubtle,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: prodStockMode === 'warehouse' ? '#fff' : theme.textSecondary,
+                      fontSize: 10,
+                      fontWeight: '700',
+                    }}
+                  >
+                    Pakai Bahan Gudang
+                  </Text>
+                </Pressable>
+              </View>
+
+              {prodStockMode === 'quick' ? (
+                <View style={{ gap: 4 }}>
+                  <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+                    Jumlah Stok Awal (Porsi — otomatis masuk Gudang)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: theme.bgInput,
+                        borderColor: theme.borderMedium,
+                        color: theme.textPrimary,
+                      },
+                    ]}
+                    value={prodInitialStock}
+                    onChangeText={setProdInitialStock}
+                    keyboardType="numeric"
+                    testID="input-prod-stock"
+                    accessibilityLabel="Jumlah Stok Awal"
+                    placeholder="Contoh: 20"
+                    placeholderTextColor={theme.textMuted}
+                  />
+                </View>
+              ) : (
+                <View style={{ gap: 6 }}>
+                  <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+                    Pilih Bahan Utama dari Gudang:
+                  </Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      {Object.values(inventory).map((ing) => {
+                        const sel = prodLinkedIngId === ing.id;
+                        const isZero = ing.stock <= 0;
+                        return (
+                          <Pressable
+                            key={ing.id}
+                            onPress={() => setProdLinkedIngId(ing.id)}
+                            style={[
+                              styles.unitPickBtn,
+                              {
+                                backgroundColor: sel
+                                  ? isZero
+                                    ? theme.danger
+                                    : theme.accent
+                                  : theme.bgCard,
+                                borderColor: sel
+                                  ? isZero
+                                    ? theme.danger
+                                    : theme.accent
+                                  : isZero
+                                  ? theme.dangerBorder
+                                  : theme.borderSubtle,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={{
+                                color: sel
+                                  ? '#fff'
+                                  : isZero
+                                  ? theme.dangerText
+                                  : theme.textSecondary,
+                                fontSize: 10,
+                                fontWeight: '700',
+                              }}
+                            >
+                              {ing.name} ({isZero ? 'HABIS' : `${ing.stock} ${ing.unit}`})
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </ScrollView>
+
+                  {prodLinkedIngId && inventory[prodLinkedIngId] ? (
+                    <View style={{ gap: 4 }}>
+                      <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
+                        Takaran per Porsi ({inventory[prodLinkedIngId].unit}):
+                      </Text>
+                      <TextInput
+                        style={[
+                          styles.input,
+                          {
+                            backgroundColor: theme.bgInput,
+                            borderColor: theme.borderMedium,
+                            color: theme.textPrimary,
+                          },
+                        ]}
+                        value={prodLinkedQty}
+                        onChangeText={setProdLinkedQty}
+                        keyboardType="numeric"
+                        placeholder="100"
+                        placeholderTextColor={theme.textMuted}
+                      />
+                      <Text
+                        style={{
+                          fontSize: 10,
+                          fontWeight: '700',
+                          color:
+                            inventory[prodLinkedIngId].stock < (parseFloat(prodLinkedQty) || 1)
+                              ? theme.dangerText
+                              : theme.accentText,
+                        }}
+                      >
+                        {inventory[prodLinkedIngId].stock < (parseFloat(prodLinkedQty) || 1)
+                          ? `Peringatan: Stok ${inventory[prodLinkedIngId].name} di gudang habis/kurang — menu akan berstatus HABIS di Kasir.`
+                          : `Estimasi tersedia: ${Math.floor(
+                              inventory[prodLinkedIngId].stock /
+                                Math.max(1, parseFloat(prodLinkedQty) || 1)
+                            )} porsi (bahan tambahan bisa dilengkapi di tab HPP)`}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              )}
+            </View>
+
             <Pressable
               onPress={handleSaveProduct}
+              testID="btn-save-product"
+              accessibilityLabel="Simpan Menu"
               style={[styles.primarySaveBtn, { backgroundColor: theme.accent }]}
             >
               <Text style={styles.primarySaveText}>Simpan Menu</Text>
@@ -1553,5 +1839,21 @@ const styles = StyleSheet.create({
   secondaryActionText: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  stockLinkBox: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    gap: 8,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  stockLinkTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  stockLinkSub: {
+    fontSize: 10,
+    lineHeight: 14,
   },
 });

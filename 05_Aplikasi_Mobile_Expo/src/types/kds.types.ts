@@ -14,6 +14,9 @@ export interface KdsOrder {
   table: string;
   createdAt: number; // epoch ms for elapsed calculation
   completedAt?: number;
+  cancelledAt?: number;
+  cancelReason?: string;
+  isCancelled?: boolean;
   cashierName?: string;
   status: KdsStatus;
   items: KdsItem[];

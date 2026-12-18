@@ -1,0 +1,39 @@
+# Skrip Otomasi Maestro - Fokus 6: 3 Modul AI Assistant + Kunci Layar PIN & Backspace
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
+appId: com.bytestorm.warungpos
+---
+- launchApp
+# 1. Uji AI Analis Bisnis di tab Laporan
+- tapOn: "Laporan"
+- assertVisible: "Asisten Analis Bisnis AI"
+- tapOn: "Analisis AI"
+- assertVisible: "Rekomendasi Aksi AI:"
+# 2. Uji AI Optimizer HPP & Prediksi Belanja di tab HPP
+- tapOn: "HPP & Stok"
+- scrollUntilVisible:
+    element: "AI Optimizer HPP & Prediksi Belanja"
+    direction: DOWN
+- assertVisible: "AI Optimizer HPP & Prediksi Belanja"
+# 3. Uji AI Detektor Anomali di tab Shift Kasir
+- tapOn: "Shift Kasir"
+- scrollUntilVisible:
+    element: "AI Detektor Anomali Shift"
+    direction: DOWN
+- assertVisible: "AI Detektor Anomali Shift"
+# 4. Uji Ikon Kunci Layar PIN (kanan atas), tombol Backspace (DEL), dan Unlock PIN 1234
+- tapOn:
+    id: "btn-lock-screen"
+- assertVisible: "Layar Terkunci"
+- tapOn:
+    id: "keypad-btn-1"
+- tapOn:
+    id: "keypad-btn-9"
+- tapOn:
+    id: "keypad-btn-DEL"
+- tapOn:
+    id: "keypad-btn-2"
+- tapOn:
+    id: "keypad-btn-3"
+- tapOn:
+    id: "keypad-btn-4"
+- assertVisible: "Kasir"

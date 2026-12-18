@@ -9,6 +9,7 @@ interface KdsticketCardProps {
   order: KdsOrder;
   stationFilter?: KitchenStation;
   onAdvanceStatus: (orderId: string) => void;
+  onCancelOrder?: (order: KdsOrder) => void;
   onPreviewChecker?: (order: KdsOrder) => void;
 }
 
@@ -16,6 +17,7 @@ export const KdsticketCard: React.FC<KdsticketCardProps> = ({
   order,
   stationFilter = 'all',
   onAdvanceStatus,
+  onCancelOrder,
   onPreviewChecker,
 }) => {
   const theme = useTheme();
@@ -178,24 +180,46 @@ export const KdsticketCard: React.FC<KdsticketCardProps> = ({
         })}
       </View>
 
-      <Pressable
-        onPress={() => onAdvanceStatus(order.id)}
-        accessible={true}
-        accessibilityLabel={actionBtnText}
-        testID={`kds-btn-${order.id}`}
-        style={({ pressed }) => [
-          styles.actionBtn,
-          { backgroundColor: actionBtnBg, opacity: pressed ? 0.85 : 1 },
-        ]}
-      >
-        <Ionicons
-          name={actionIconName}
-          size={15}
-          color="#ffffff"
-          style={{ marginRight: 6 }}
-        />
-        <Text style={styles.actionBtnLabel}>{actionBtnText}</Text>
-      </Pressable>
+      <View style={styles.actionsRow}>
+        {onCancelOrder && order.status !== 'ready' && (
+          <Pressable
+            onPress={() => onCancelOrder(order)}
+            accessible={true}
+            accessibilityLabel="Batalkan Pesanan"
+            testID={`kds-cancel-${order.id}`}
+            style={({ pressed }) => [
+              styles.cancelBtn,
+              {
+                backgroundColor: theme.dangerSoft,
+                borderColor: theme.dangerBorder,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <Ionicons name="close-circle-outline" size={15} color={theme.dangerText} />
+            <Text style={[styles.cancelBtnLabel, { color: theme.dangerText }]}>Batalkan</Text>
+          </Pressable>
+        )}
+
+        <Pressable
+          onPress={() => onAdvanceStatus(order.id)}
+          accessible={true}
+          accessibilityLabel={actionBtnText}
+          testID={`kds-btn-${order.id}`}
+          style={({ pressed }) => [
+            styles.actionBtn,
+            { backgroundColor: actionBtnBg, opacity: pressed ? 0.85 : 1, flex: 1 },
+          ]}
+        >
+          <Ionicons
+            name={actionIconName}
+            size={15}
+            color="#ffffff"
+            style={{ marginRight: 6 }}
+          />
+          <Text style={styles.actionBtnLabel}>{actionBtnText}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 };
@@ -260,6 +284,22 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   itemNotes: { fontSize: 10, fontWeight: '600', flex: 1 },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cancelBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  cancelBtnLabel: { fontSize: 11, fontWeight: '800' },
   actionBtn: {
     flexDirection: 'row',
     paddingVertical: 11,

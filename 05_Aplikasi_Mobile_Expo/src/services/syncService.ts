@@ -203,7 +203,7 @@ export async function fetchAndHydrateStore(storeId: string): Promise<void> {
     }));
 
   const kdsCompleted: KdsOrder[] = rawOrders
-    .filter((o: any) => o.kds_status === 'completed')
+    .filter((o: any) => o.kds_status === 'completed' || o.kds_status === 'cancelled')
     .slice(0, 30)
     .map((o: any) => ({
       id: o.id,
@@ -212,12 +212,17 @@ export async function fetchAndHydrateStore(storeId: string): Promise<void> {
       cashierName: o.cashier_name,
       createdAt: new Date(o.created_at).getTime(),
       completedAt: new Date(o.updated_at || o.created_at).getTime(),
+      cancelledAt: o.kds_status === 'cancelled' ? new Date(o.updated_at || o.created_at).getTime() : undefined,
+      isCancelled: o.kds_status === 'cancelled',
       status: 'ready' as KdsStatus,
       items: Array.isArray(o.items) ? o.items : [],
     }));
 
   const openBills: OpenBill[] = rawOrders
-    .filter((o: any) => String(o.order_code || '').startsWith('OPEN-'))
+    .filter(
+      (o: any) =>
+        String(o.order_code || '').startsWith('OPEN-') && o.kds_status !== 'cancelled'
+    )
     .map((o: any) => ({
       id: o.id,
       orderCode: o.order_code,
@@ -233,7 +238,10 @@ export async function fetchAndHydrateStore(storeId: string): Promise<void> {
     }));
 
   const completedOrders: CompletedOrder[] = rawOrders
-    .filter((o: any) => !String(o.order_code || '').startsWith('OPEN-'))
+    .filter(
+      (o: any) =>
+        !String(o.order_code || '').startsWith('OPEN-') && o.kds_status !== 'cancelled'
+    )
     .map((o: any) => {
       const isDebt = String(o.order_code || '').startsWith('KASBON-');
       const { cleanTable, customerName } = parseDebtCustomer(String(o.table_name || ''));

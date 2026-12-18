@@ -78,6 +78,11 @@ interface InventoryState {
 
   deductStockForCartLocal: (items: CartItem[], orderCode?: string) => void;
   deductStockInSupabase: (storeId: string, items: CartItem[], orderCode?: string) => Promise<void>;
+  restoreStockInSupabase: (
+    storeId: string,
+    items: { id?: string; name: string; qty: number; recipeId?: string }[],
+    orderCode?: string
+  ) => Promise<void>;
 
   restockAll: (storeId: string, amount?: number) => Promise<void>;
   restockSingle: (
@@ -532,6 +537,71 @@ export const useInventoryStore = create<InventoryState>()(
               .update({ stock: latestInventory[ingId].stock })
               .eq('id', ingId)
               .eq('store_id', storeId);
+          })
+        );
+      },
+
+      restoreStockInSupabase: async (storeId, items, orderCode) => {
+        const state = get();
+        const updatedInventory = { ...state.inventory };
+        const newMutations: StockMutation[] = [];
+        const touchedKeys = new Set<string>();
+        const timeNow = formatTime();
+
+        items.forEach((item) => {
+          const recipe = findRecipeForProduct(
+            state.recipes,
+            item.id || '',
+            item.name,
+            item.recipeId
+          );
+          if (recipe) {
+            recipe.ingredients.forEach((ing) => {
+              if (updatedInventory[ing.invKey]) {
+                const currentStock = Number(updatedInventory[ing.invKey].stock) || 0;
+                const addition = Number((ing.qty * item.qty).toFixed(2));
+                const nextStock = Number((currentStock + addition).toFixed(2));
+                updatedInventory[ing.invKey] = {
+                  ...updatedInventory[ing.invKey],
+                  stock: nextStock,
+                };
+                touchedKeys.add(ing.invKey);
+                newMutations.push({
+                  id: `mut_cancel_${Date.now()}_${ing.invKey}_${Math.random()
+                    .toString(36)
+                    .slice(2, 6)}`,
+                  time: timeNow,
+                  ingredientId: ing.invKey,
+                  ingredientName: updatedInventory[ing.invKey].name,
+                  type: 'in',
+                  amount: addition,
+                  unit: updatedInventory[ing.invKey].unit,
+                  remainingStock: nextStock,
+                  note: `Batal Dapur ${item.qty}x ${item.name}${orderCode ? ` (${orderCode})` : ''}`,
+                });
+              }
+            });
+          }
+        });
+
+        if (touchedKeys.size === 0) return;
+
+        set({
+          inventory: updatedInventory,
+          stockMutations: [...newMutations, ...state.stockMutations].slice(0, 100),
+        });
+
+        await Promise.all(
+          Array.from(touchedKeys).map(async (ingId) => {
+            try {
+              await supabase
+                .from('ingredients')
+                .update({ stock: updatedInventory[ingId].stock })
+                .eq('id', ingId)
+                .eq('store_id', storeId);
+            } catch {
+              // Non-blocking sync
+            }
           })
         );
       },

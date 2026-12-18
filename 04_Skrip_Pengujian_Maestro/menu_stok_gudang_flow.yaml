@@ -1,0 +1,29 @@
+# Skrip Otomasi Maestro - Fokus 5: Tambah Menu Baru dengan Jumlah Stok & Koneksi Gudang
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
+appId: com.bytestorm.warungpos
+---
+- launchApp
+# 1. Buka tab Kelola -> Tambah Menu Baru + Stok Awal ke Gudang
+- tapOn: "Kelola"
+- tapOn:
+    id: "btn-add-menu"
+- assertVisible: "Tambah Menu Baru"
+- tapOn:
+    id: "input-prod-name"
+- inputText: "Soto Ayam Uji"
+- tapOn:
+    id: "input-prod-price"
+- inputText: "20000"
+- tapOn:
+    id: "input-prod-stock"
+- eraseText
+- inputText: "15"
+- tapOn:
+    id: "btn-save-product"
+# 2. Verifikasi menu tampil di daftar Kelola dengan status Stok Gudang: 15 porsi
+- assertVisible: "Soto Ayam Uji"
+- assertVisible: "Stok Gudang: 15 porsi"
+# 3. Verifikasi menu tampil di layar Kasir dengan sisa stok 15
+- tapOn: "Kasir"
+- assertVisible: "Soto Ayam Uji"
+- assertVisible: "Sisa 15"
