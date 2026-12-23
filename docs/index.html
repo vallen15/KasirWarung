@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kebijakan Privasi & Penghapusan Akun — Kasir Warung & Resto</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --border: #334155;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #059669;
+        --border: #e2e8f0;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+    }
+    h1 { margin-top: 0; font-size: 1.6rem; color: var(--accent); }
+    h2 { margin-top: 26px; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    p, li { font-size: 0.96rem; }
+    .meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+    .box {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 16px 0;
+    }
+    code {
+      background: rgba(16, 185, 129, 0.14);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.9em;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Kebijakan Privasi &amp; Penghapusan Akun</h1>
+    <p class="meta">
+      Aplikasi: <strong>Kasir Warung &amp; Resto</strong> (<code>com.bytestorm.warungpos</code>)<br />
+      Terakhir diperbarui: 23 Desember 2026 • Kontak Dukungan: <a href="mailto:maminevalen01@gmail.com">maminevalen01@gmail.com</a>
+    </p>
+
+    <p>
+      Kebijakan Privasi ini menjelaskan bagaimana aplikasi <strong>Kasir Warung &amp; Resto</strong>
+      mengumpulkan, menggunakan, menyimpan, dan melindungi informasi pengguna saat Anda menggunakan
+      layanan kasir POS, manajemen antrean dapur (KDS), kalkulator HPP, manajemen stok gudang,
+      dan laporan shift kasir kami.
+    </p>
+
+    <h2>1. Informasi yang Kami Kumpulkan</h2>
+    <ul>
+      <li><strong>Info Pribadi Akun:</strong> Nama pemilik/staf dan alamat email untuk autentikasi, manajemen peran (Owner, Kasir, Dapur), serta pemulihan sandi.</li>
+      <li><strong>Data Operasional Usaha:</strong> Profil warung/resto, daftar menu, bahan baku gudang, resep HPP, antrean pesanan dapur, catatan penjualan, catatan piutang atas nama pelanggan, laporan shift (Z-Report), dan log audit keamanan internal.</li>
+    </ul>
+    <p>
+      Aplikasi ini <strong>tidak</strong> mengumpulkan lokasi GPS perangkat, kontak HP, SMS, galeri/foto pribadi, nomor kartu bank, maupun ID iklan pelacakan pihak ketiga.
+    </p>
+
+    <h2>2. Penggunaan &amp; Keamanan Data</h2>
+    <ul>
+      <li>Seluruh data ditransmisikan secara terenkripsi menggunakan <strong>HTTPS/TLS</strong> dan disimpan pada layanan cloud <strong>Supabase</strong> yang dilindungi kebijakan keamanan tingkat baris (<em>Row-Level Security</em>) per toko.</li>
+      <li>Data hanya digunakan untuk menjalankan fungsi inti aplikasi dan pengelolaan akun pengguna.</li>
+      <li>Kami <strong>tidak pernah menjual, menyewakan, atau membagikan</strong> data pribadi pengguna kepada pihak ketiga atau pengiklan mana pun.</li>
+    </ul>
+
+    <h2 id="hapus-akun">3. Penghapusan Akun &amp; Data (Account Deletion)</h2>
+    <div class="box">
+      <p>Pengguna dapat menghapus akun beserta seluruh data terkait secara permanen kapan saja melalui 2 cara berikut:</p>
+      <ol>
+        <li><strong>Langsung di Dalam Aplikasi (Instan):</strong>
+          <ul>
+            <li><em>Untuk Owner:</em> Buka tab <strong>Kelola → Toko &amp; Tema</strong> → bagian <strong>Keamanan Akun</strong> → ketuk <strong>Hapus Akun &amp; Data Saya</strong> lalu konfirmasi.</li>
+            <li><em>Untuk Semua Role (Owner / Kasir / Dapur):</em> Ketuk tombol profil staf di pojok kanan atas layar → ketuk <strong>Hapus Akun</strong> di bagian bawah jendela profil lalu konfirmasi.</li>
+          </ul>
+        </li>
+        <li><strong>Melalui Email Dukungan:</strong> Kirim email dari alamat terdaftar Anda ke <a href="mailto:maminevalen01@gmail.com">maminevalen01@gmail.com</a> dengan subjek <code>Permintaan Hapus Akun</code>. Permintaan diproses maksimal 3×24 jam.</li>
+      </ol>
+      <p>
+        <strong>Cakupan penghapusan:</strong> Akun autentikasi email, profil staf, serta seluruh data toko (menu, bahan gudang, resep HPP, transaksi, shift, dan log audit) apabila akun merupakan Pemilik (Owner) toko akan dihapus secara permanen dan tidak dapat dipulihkan.
+      </p>
+    </div>
+
+    <h2>4. Pemulihan Kata Sandi</h2>
+    <p>
+      Pengguna yang lupa kata sandi dapat menekan tombol <strong>Lupa Password?</strong> pada layar Masuk untuk menerima tautan pengaturan ulang kata sandi ke alamat email terdaftar.
+    </p>
+
+    <h2>5. Hubungi Kami</h2>
+    <p>
+      Untuk pertanyaan terkait privasi atau data pengguna, hubungi kami melalui email:
+      <a href="mailto:maminevalen01@gmail.com">maminevalen01@gmail.com</a>.
+    </p>
+  </main>
+</body>
+</html>
