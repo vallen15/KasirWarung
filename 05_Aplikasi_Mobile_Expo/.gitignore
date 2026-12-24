@@ -13,6 +13,8 @@ ios/
 *.key
 *.mobileprovision
 *.orig.*
+credentials/
+credentials.json
 
 # Environment variables (keep .env.example)
 .env

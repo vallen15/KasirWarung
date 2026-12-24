@@ -6,9 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "splash": {
-      "backgroundColor": "#090e1a"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.bytestorm.warungpos"
@@ -18,8 +15,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#090e1a"
       },
-      "package": "com.bytestorm.warungpos",
-      "versionCode": 9
+      "package": "com.ti23a2.DeePosKasir",
+      "versionCode": 12
     },
     "plugins": [
       [
@@ -29,17 +26,25 @@
             "./assets/fonts/ionicons.ttf"
           ]
         }
+      ],
+      "expo-asset",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#090e1a"
+        }
       ]
     ],
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
+    "owner": "nurrahmansaleh",
     "extra": {
       "eas": {
-        "projectId": "20affa0d-ed23-40f7-8e93-37b266c4c082"
+        "projectId": "093d8d4f-fb23-4005-9e46-86d22f8cc14a"
       }
-    },
-    "owner": "vallen15"
+    }
   }
 }

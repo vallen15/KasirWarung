@@ -7,3 +7,7 @@ scripts/
 *.log
 .expo-verify-*
 supabase_schema_deepos.sql
+credentials/
+credentials.json
+*.jks
+*.keystore

@@ -23,10 +23,6 @@
       }
     },
     "production": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://kfdbrnyqizieefpurwvl.supabase.co",

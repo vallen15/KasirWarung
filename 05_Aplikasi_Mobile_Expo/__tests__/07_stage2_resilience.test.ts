@@ -121,7 +121,11 @@ describe('Tahap 2 Ketahanan Produksi: ErrorBoundary, Anti-Wipe Offline, Clear Se
 
   test('app.json memiliki konfigurasi splash Android yang aman & valid (backgroundColor)', () => {
     const appJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
-    expect(appJson.expo.splash.backgroundColor).toBe('#090e1a');
+    const splashPlugin = (appJson.expo.plugins || []).find(
+      (p: any) => Array.isArray(p) && p[0] === 'expo-splash-screen'
+    );
+    const splashBg = splashPlugin?.[1]?.backgroundColor ?? appJson.expo.splash?.backgroundColor;
+    expect(splashBg).toBe('#090e1a');
     expect(fs.existsSync(path.join(ROOT, appJson.expo.icon))).toBe(true);
   });
 });

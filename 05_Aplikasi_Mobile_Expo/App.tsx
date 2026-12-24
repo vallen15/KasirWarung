@@ -189,7 +189,6 @@ export default function App() {
         >
           <StatusBar
             barStyle={theme.mode === 'dark' ? 'light-content' : 'dark-content'}
-            backgroundColor={theme.bgCard}
           />
           <OfflineBanner
             visible={isOffline}
