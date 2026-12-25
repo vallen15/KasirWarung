@@ -32,6 +32,16 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://kfdbrnyqizieefpurwvl.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_lafEeaEp6WnKadOHjYMPSQ_deMpeKlq"
       }
+    },
+    "playstore": {
+      "distribution": "store",
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://kfdbrnyqizieefpurwvl.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_lafEeaEp6WnKadOHjYMPSQ_deMpeKlq"
+      }
     }
   },
   "submit": {

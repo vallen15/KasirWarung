@@ -512,6 +512,9 @@ export const useAuthStore = create<AuthState>()(
       updateStaffMember: async (staffId, updates) => {
         const currentStore = get().store;
         if (!currentStore) return { success: false, message: 'Toko tidak ditemukan' };
+        if (updates.fullName !== undefined && !updates.fullName.trim()) {
+          return { success: false, message: 'Nama staf wajib diisi' };
+        }
         if (updates.pinCode !== undefined && !/^\d{4}$/.test(updates.pinCode.trim())) {
           return { success: false, message: 'PIN harus 4 digit angka' };
         }
