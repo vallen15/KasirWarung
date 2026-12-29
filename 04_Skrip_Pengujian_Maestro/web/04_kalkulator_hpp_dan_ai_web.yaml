@@ -1,0 +1,21 @@
+# Maestro CLI Web E2E - Flow 4: Kalkulator HPP, Resep BOM, Simulasi Margin & Validasi AC-1.1
+url: http://localhost:8081
+---
+- runFlow: subflows/_login_owner.yaml
+- tapOn: "HPP"
+- extendedWaitUntil:
+    visible: "Kalkulator HPP & Resep"
+    timeout: 15000
+- assertVisible: "Simulasi Target Margin & Rekomendasi Harga Jual"
+# 1. Uji Pilih Menu Resep Lain
+- tapOn: "Es Teh Manis Jumbo"
+- tapOn: "Es Kopi Susu Gula Aren"
+# 2. Uji Tombol Simulasi Target Margin
+- tapOn: "60%"
+- tapOn: "50%"
+- assertVisible: "Terapkan Harga"
+# 3. Uji Negative Validation (AC-1.1) di Modal Tambah Bahan Baku
+- tapOn: "Bahan Baru"
+- assertVisible: "Tambah Bahan Baku"
+- tapOn: "Simpan Bahan Baku"
+- assertVisible: ".*AC-1.1.*"

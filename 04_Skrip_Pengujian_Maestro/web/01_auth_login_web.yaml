@@ -1,0 +1,41 @@
+# Maestro CLI Web E2E - Flow 1: Autentikasi Login, Validasi Form, Lupa Password & Login Live Supabase
+url: http://localhost:8081
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Masuk ke Warung"
+    timeout: 30000
+# 1. Negative Test: Submit saat Email & Password kosong
+- tapOn: "Masuk ke Warung"
+- assertVisible: "Email dan password wajib diisi."
+# 2. Negative Test: Format email tidak valid (DEF-013)
+- tapOn:
+    id: "input-auth-email"
+- inputText: "bukan-email"
+- tapOn:
+    id: "input-auth-password"
+- inputText: "123456"
+- tapOn: "Masuk ke Warung"
+- assertVisible: "Format email tidak valid."
+# 3. Mode Lupa Password -> Kembali ke Masuk
+- tapOn: "Lupa Password?"
+- assertVisible: "Kembali ke Masuk"
+- tapOn: "Kembali ke Masuk"
+# 4. Positive Test: Login akun Owner valid ke Supabase Cloud
+- tapOn:
+    id: "input-auth-email"
+- eraseText: 30
+- inputText: "owner@deepos6.id"
+- tapOn:
+    id: "input-auth-password"
+- eraseText: 30
+- inputText: "DeePOS2026!"
+- tapOn: "Masuk ke Warung"
+- extendedWaitUntil:
+    visible: "Kasir"
+    timeout: 25000
+- assertVisible: "Dapur"
+- assertVisible: "HPP"
+- assertVisible: "Laporan"
+- assertVisible: "Shift"
+- assertVisible: "Kelola"

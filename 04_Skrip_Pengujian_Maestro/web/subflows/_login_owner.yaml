@@ -1,0 +1,18 @@
+# Subflow Login Owner Web (otomatis melewati login jika sesi Supabase Web sudah aktif)
+url: http://localhost:8081
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "Masuk ke Warung"
+    commands:
+      - tapOn:
+          id: "input-auth-email"
+      - inputText: "owner@deepos6.id"
+      - tapOn:
+          id: "input-auth-password"
+      - inputText: "DeePOS2026!"
+      - tapOn: "Masuk ke Warung"
+- extendedWaitUntil:
+    visible: "Kasir"
+    timeout: 25000

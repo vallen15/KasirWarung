@@ -1,0 +1,32 @@
+# Maestro CLI Web E2E - Flow 2: Kasir POS, Pencarian Menu, Filter Kategori, Keranjang & Pembayaran Tunai
+url: http://localhost:8081
+---
+- runFlow: subflows/_login_owner.yaml
+# 1. Uji Pencarian Menu
+- tapOn: "Cari menu atau kode SKU..."
+- inputText: "Kopi"
+- assertVisible: "Es Kopi Susu Gula Aren"
+- eraseText: 10
+# 2. Uji Filter Kategori
+- tapOn: "Minuman"
+- assertVisible: "Es Teh Manis Jumbo"
+- tapOn: "Makanan"
+- assertVisible: "Ayam Geprek Sambal Bawang"
+- tapOn: "Semua Menu"
+# 3. Tambah ke Keranjang & Proses Pembayaran Tunai (Atas Nama tanpa No. WA)
+- tapOn: "Ayam Geprek Sambal Bawang"
+- extendedWaitUntil:
+    visible: ".*Keranjang.*"
+    timeout: 10000
+- tapOn: ".*Keranjang.*"
+- extendedWaitUntil:
+    visible: "Bayar & Dapur"
+    timeout: 10000
+- tapOn: "Bayar & Dapur"
+- assertVisible: "Pembayaran Pesanan"
+- tapOn: "Uang Pas"
+- tapOn: "Selesaikan Transaksi & Kirim ke Dapur"
+- extendedWaitUntil:
+    visible: "Tersimpan di Supabase Cloud & Terkirim ke Dapur!"
+    timeout: 20000
+- tapOn: "Tutup & Lanjut"

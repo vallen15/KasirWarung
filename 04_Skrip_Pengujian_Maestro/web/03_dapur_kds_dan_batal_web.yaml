@@ -1,0 +1,29 @@
+# Maestro CLI Web E2E - Flow 3: Antrean Dapur KDS Multi-Stasiun, Filter Status, Transisi Status & Riwayat Recall
+url: http://localhost:8081
+---
+- runFlow: subflows/_login_owner.yaml
+- tapOn: "Dapur"
+- extendedWaitUntil:
+    visible: "Antrean Pesanan Dapur"
+    timeout: 15000
+- assertVisible: "FIFO LIVE"
+# 1. Uji Filter Multi-Stasiun (Dapur Makanan / Bar Minuman / Semua Stasiun)
+- tapOn: "Dapur Makanan"
+- tapOn: "Bar Minuman"
+- tapOn: "Semua Stasiun"
+# 2. Uji Filter Status KDS (regex untuk menangani badge angka jumlah pesanan)
+- tapOn: "Menunggu.*"
+- tapOn: "Dimasak.*"
+- tapOn: "Siap Saji.*"
+- tapOn: "Semua \\(.*"
+# 3. Uji Transisi Status Pesanan Aktif (jika ada tiket menunggu dari Flow 2)
+- tapOn:
+    text: ".*Mulai Memasak.*"
+    optional: true
+- tapOn:
+    text: ".*Tandai Siap Saji.*"
+    optional: true
+# 4. Uji Tab Riwayat / Recall
+- tapOn: "Riwayat / Recall.*"
+- tapOn: "Antrean Aktif.*"
+- assertVisible: "Antrean Pesanan Dapur"

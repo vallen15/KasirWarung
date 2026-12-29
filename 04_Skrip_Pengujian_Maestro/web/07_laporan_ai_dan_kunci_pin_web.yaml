@@ -1,0 +1,46 @@
+# Maestro CLI Web E2E - Flow 7: Laporan Laba Rugi, Asisten Analis Bisnis AI & Kunci Layar PIN (PIN Salah, Reset, Backspace & Unlock)
+url: http://localhost:8081
+---
+- runFlow: subflows/_login_owner.yaml
+- tapOn: "Laporan"
+- extendedWaitUntil:
+    visible: "Laporan Penjualan & Laba Rugi"
+    timeout: 15000
+- assertVisible: "Cetak PDF"
+- assertVisible: "Share WhatsApp"
+# 1. Uji Filter Periode Laporan
+- tapOn: "Hari Ini"
+- tapOn: "7 Hari"
+- tapOn: "30 Hari"
+- tapOn: "Semua"
+# 2. Uji Tombol Asisten Analis Bisnis AI
+- tapOn: ".*Analisis.*"
+- extendedWaitUntil:
+    visible: "Rekomendasi Aksi AI:"
+    timeout: 15000
+# 3. Uji Kunci Layar PIN lewat Menu Profil Header -> Kunci Layar PIN
+- tapOn: "Pak"
+- extendedWaitUntil:
+    visible: "Kunci Layar PIN"
+    timeout: 10000
+- tapOn: "Kunci Layar PIN"
+- extendedWaitUntil:
+    visible: ".*Layar Terkunci.*"
+    timeout: 10000
+# 4. Negative Test: Input PIN salah 9999 -> tampil PIN Salah
+- tapOn: "9"
+- tapOn: "9"
+- tapOn: "9"
+- tapOn: "9"
+- assertVisible: ".*PIN Salah.*"
+# 5. Positive Test: Reset + ketik 1-9 -> Backspace (Hapus) -> 2-3-4 -> Unlock ke Kasir
+- tapOn: "Reset"
+- tapOn: "1"
+- tapOn: "9"
+- tapOn: "Hapus"
+- tapOn: "2"
+- tapOn: "3"
+- tapOn: "4"
+- extendedWaitUntil:
+    visible: "Kasir"
+    timeout: 15000

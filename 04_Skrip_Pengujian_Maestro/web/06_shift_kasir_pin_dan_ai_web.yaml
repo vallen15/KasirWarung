@@ -1,0 +1,21 @@
+# Maestro CLI Web E2E - Flow 6: Shift Kasir, Blind Count Rekonsiliasi (Lebih/Tekor/Seimbang) & Modal Kas Masuk
+url: http://localhost:8081
+---
+- runFlow: subflows/_login_owner.yaml
+- tapOn: "Shift"
+- extendedWaitUntil:
+    visible: "Shift & Rekonsiliasi Kas"
+    timeout: 15000
+- assertVisible: "RANGKUMAN KAS SISTEM"
+# 1. Uji Blind Count: Tambah +50rb -> Status SELISIH LEBIH
+- tapOn: "+50rb"
+- assertVisible: ".*SELISIH LEBIH.*"
+# 2. Uji Blind Count: Reset -> Kas Fisik 0 -> Status SELISIH KURANG / TEKOR (Regresi DEF-001)
+- tapOn: "Reset"
+- assertVisible: ".*SELISIH KURANG.*"
+# 3. Uji Blind Count: Sesuai Sistem -> Status KAS SEIMBANG (BALANCE)
+- tapOn: ".*Sesuai Sistem.*"
+- assertVisible: ".*KAS SEIMBANG.*"
+# 4. Uji Modal Kas Masuk Tambahan
+- tapOn: "Kas Masuk"
+- assertVisible: ".*Kas Masuk.*"

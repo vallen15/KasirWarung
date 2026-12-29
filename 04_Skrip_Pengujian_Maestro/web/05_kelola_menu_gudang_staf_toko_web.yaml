@@ -1,0 +1,24 @@
+# Maestro CLI Web E2E - Flow 5: Kelola (4 Sub-Tab: Bahan, Staf & PIN, Toko & Tema, serta Menu & Modal Stok Gudang)
+url: http://localhost:8081
+---
+- runFlow: subflows/_login_owner.yaml
+- tapOn: "Kelola"
+- extendedWaitUntil:
+    visible: "Menu & Meja"
+    timeout: 15000
+# 1. Sub-tab Bahan (Gudang Bahan Baku)
+- tapOn: "Bahan"
+- assertVisible: ".*Gudang Bahan Baku.*"
+# 2. Sub-tab Staf & PIN
+- tapOn: "Staf & PIN"
+- assertVisible: ".*Pak Bambang.*"
+# 3. Sub-tab Toko & Tema (Pengaturan Tema Gelap & Warna Aksen)
+- tapOn: "Toko & Tema"
+- assertVisible: "Tampilan & Warna Tema"
+- assertVisible: "Mode Gelap (Dark Mode)"
+- assertVisible: "Pilih Warna Aksen Brand"
+# 4. Kembali ke Sub-tab Menu & Meja -> Buka Modal Tambah Menu Baru + Stok Gudang
+- tapOn: "Menu & Meja"
+- tapOn: "Menu Baru"
+- assertVisible: "Tambah Menu Baru"
+- assertVisible: "Simpan Menu"
