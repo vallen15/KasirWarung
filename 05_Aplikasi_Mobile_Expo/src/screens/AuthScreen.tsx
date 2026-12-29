@@ -507,6 +507,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                       onPress={() => setShowPassword((prev) => !prev)}
                       style={styles.eyeToggleBtn}
                       hitSlop={8}
+                      accessible={true}
+                      accessibilityRole="button"
                       accessibilityLabel={showPassword ? 'Sembunyikan Password' : 'Lihat Password'}
                     >
                       <Ionicons
@@ -812,10 +814,13 @@ const styles = StyleSheet.create({
   },
   eyeToggleBtn: {
     position: 'absolute',
-    right: 12,
+    right: 6,
+    width: 36,
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 2,
+    elevation: 2,
   },
   switchRow: {
     flexDirection: 'row',

@@ -1,8 +1,9 @@
 # Skrip Otomasi Maestro - Fokus 0: Autentikasi Login, Validasi Form, Toggle Password & Lupa Password
-# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
-appId: com.bytestorm.warungpos
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.ti23a2.DeePosKasir)
+appId: com.ti23a2.DeePosKasir
 ---
-- launchApp
+- launchApp:
+    clearState: true
 # 1. Negative Test: Klik Masuk saat email & password kosong
 - tapOn:
     id: "btn-auth-submit"
@@ -10,10 +11,18 @@ appId: com.bytestorm.warungpos
 # 2. Negative Test (DEF-013): Input format email tidak valid harus ditolak di klien
 - tapOn:
     id: "input-auth-email"
+- waitForAnimationToEnd
 - inputText: "bukan-email"
 - tapOn:
+    id: "android:id/input_method_nav_back"
+    optional: true
+- tapOn:
     id: "input-auth-password"
+- waitForAnimationToEnd
 - inputText: "123456"
+- tapOn:
+    id: "android:id/input_method_nav_back"
+    optional: true
 - tapOn:
     id: "btn-auth-submit"
 - assertVisible: "Format email tidak valid."
@@ -31,12 +40,22 @@ appId: com.bytestorm.warungpos
 # 5. Positive Test: Login akun Owner valid ke Supabase Cloud
 - tapOn:
     id: "input-auth-email"
+- waitForAnimationToEnd
 - eraseText: 30
 - inputText: "owner@deepos6.id"
 - tapOn:
+    id: "android:id/input_method_nav_back"
+    optional: true
+- tapOn:
     id: "input-auth-password"
+- waitForAnimationToEnd
 - eraseText: 30
 - inputText: "DeePOS2026!"
 - tapOn:
+    id: "android:id/input_method_nav_back"
+    optional: true
+- tapOn:
     id: "btn-auth-submit"
-- assertVisible: "Kasir"
+- extendedWaitUntil:
+    visible: "Kasir"
+    timeout: 60000

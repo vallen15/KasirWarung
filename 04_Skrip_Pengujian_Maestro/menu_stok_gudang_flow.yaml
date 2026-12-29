@@ -1,8 +1,11 @@
 # Skrip Otomasi Maestro - Fokus 5: Tambah Menu Baru dengan Jumlah Stok & Koneksi Gudang
-# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
-appId: com.bytestorm.warungpos
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.ti23a2.DeePosKasir)
+appId: com.ti23a2.DeePosKasir
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "Kelola"
+    timeout: 60000
 # 1. Buka tab Kelola -> Tambah Menu Baru + Stok Awal ke Gudang
 - tapOn: "Kelola"
 - tapOn:
@@ -10,20 +13,48 @@ appId: com.bytestorm.warungpos
 - assertVisible: "Tambah Menu Baru"
 - tapOn:
     id: "input-prod-name"
+- waitForAnimationToEnd
 - inputText: "Soto Ayam Uji"
 - tapOn:
+    id: "android:id/input_method_nav_back"
+    optional: true
+- tapOn:
     id: "input-prod-price"
+- waitForAnimationToEnd
 - inputText: "20000"
 - tapOn:
+    id: "android:id/input_method_nav_back"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "input-prod-stock"
+    direction: DOWN
+- tapOn:
     id: "input-prod-stock"
-- eraseText
+- waitForAnimationToEnd
+- eraseText: 10
 - inputText: "15"
+- tapOn:
+    id: "android:id/input_method_nav_back"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "btn-save-product"
+    direction: DOWN
 - tapOn:
     id: "btn-save-product"
 # 2. Verifikasi menu tampil di daftar Kelola dengan status Stok Gudang: 15 porsi
-- assertVisible: "Soto Ayam Uji"
-- assertVisible: "Stok Gudang: 15 porsi"
+- extendedWaitUntil:
+    visible: "Soto Ayam Uji"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Stok Gudang: 15 porsi.*"
+    direction: DOWN
+- assertVisible: "Stok Gudang: 15 porsi.*"
 # 3. Verifikasi menu tampil di layar Kasir dengan sisa stok 15
 - tapOn: "Kasir"
+- scrollUntilVisible:
+    element: "Soto Ayam Uji"
+    direction: DOWN
 - assertVisible: "Soto Ayam Uji"
-- assertVisible: "Sisa 15"
+- assertVisible: ".*Sisa 15.*"

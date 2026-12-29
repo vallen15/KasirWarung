@@ -1,29 +1,40 @@
 # Skrip Otomasi Maestro - Fokus 6: 3 Modul AI Assistant + Kunci Layar PIN & Backspace
-# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
-appId: com.bytestorm.warungpos
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.ti23a2.DeePosKasir)
+appId: com.ti23a2.DeePosKasir
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "Laporan"
+    timeout: 60000
 # 1. Uji AI Analis Bisnis di tab Laporan
 - tapOn: "Laporan"
 - assertVisible: "Asisten Analis Bisnis AI"
 - tapOn: "Analisis AI"
-- assertVisible: "Rekomendasi Aksi AI:"
+- extendedWaitUntil:
+    visible: "Rekomendasi Aksi AI:"
+    timeout: 15000
 # 2. Uji AI Optimizer HPP & Prediksi Belanja di tab HPP
 - tapOn: "HPP & Stok"
 - scrollUntilVisible:
     element: "AI Optimizer HPP & Prediksi Belanja"
     direction: DOWN
+    speed: 75
+    timeout: 45000
+    visibilityPercentage: 50
 - assertVisible: "AI Optimizer HPP & Prediksi Belanja"
 # 3. Uji AI Detektor Anomali di tab Shift Kasir
 - tapOn: "Shift Kasir"
 - scrollUntilVisible:
     element: "AI Detektor Anomali Shift"
     direction: DOWN
+    speed: 75
+    timeout: 45000
+    visibilityPercentage: 50
 - assertVisible: "AI Detektor Anomali Shift"
 # 4. Uji Ikon Kunci Layar PIN (kanan atas), tombol Backspace (DEL), dan Unlock PIN 1234
 - tapOn:
     id: "btn-lock-screen"
-- assertVisible: "Layar Terkunci"
+- assertVisible: ".*Layar Terkunci.*"
 - tapOn:
     id: "keypad-btn-1"
 - tapOn:
@@ -36,4 +47,6 @@ appId: com.bytestorm.warungpos
     id: "keypad-btn-3"
 - tapOn:
     id: "keypad-btn-4"
-- assertVisible: "Kasir"
+- extendedWaitUntil:
+    visible: "Kasir"
+    timeout: 15000

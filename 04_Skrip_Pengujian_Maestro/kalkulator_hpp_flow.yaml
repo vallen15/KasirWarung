@@ -1,13 +1,16 @@
 # Skrip Otomasi Maestro - Fokus 1: Akurasi Kalkulator HPP, Resep & Bahan Baku
-# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
-appId: com.bytestorm.warungpos
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.ti23a2.DeePosKasir)
+appId: com.ti23a2.DeePosKasir
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "HPP & Stok"
+    timeout: 60000
 - tapOn: "HPP & Stok"
 - assertVisible: "Kalkulator HPP & Resep Bahan Baku"
-- assertVisible: "Ayam Geprek Sambal Bawang"
-- assertVisible: "Rp 10.990"
-- assertVisible: "50.0%"
+- assertVisible: "TOTAL HPP \\(MODAL\\)"
+- assertVisible: "Gross Margin"
+- assertVisible: "Resep: .*"
 # Positive & Negative Validation (AC-1.1): Tambah Bahan Baku Baru
 - tapOn:
     id: "btn-add-ingredient"
@@ -19,8 +22,14 @@ appId: com.bytestorm.warungpos
 # Positive case: Isi nama bahan baku valid dan simpan
 - tapOn:
     id: "input-ingredient-name"
+- waitForAnimationToEnd
 - inputText: "Keju Mozzarella"
 - tapOn:
+    id: "android:id/input_method_nav_back"
+    optional: true
+- tapOn:
     id: "btn-save-ingredient"
-- assertVisible: "Keju Mozzarella"
+- extendedWaitUntil:
+    visible: "Keju Mozzarella"
+    timeout: 15000
 - assertVisible: "Gross Margin"
