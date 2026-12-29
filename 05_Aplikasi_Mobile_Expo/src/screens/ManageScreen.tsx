@@ -340,6 +340,10 @@ export const ManageScreen: React.FC = () => {
   };
 
   const handleSaveStoreSettings = async () => {
+    if (!storeName.trim()) {
+      Alert.alert('Validasi', 'Nama warung / resto wajib diisi!');
+      return;
+    }
     const taxNum = parseFloat(storeTax);
     if (isNaN(taxNum) || taxNum < 0 || taxNum > 100) {
       Alert.alert('Validasi', 'Pajak PB1 harus antara 0 - 100%');

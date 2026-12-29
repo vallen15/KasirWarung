@@ -1,0 +1,42 @@
+# Skrip Otomasi Maestro - Fokus 0: Autentikasi Login, Validasi Form, Toggle Password & Lupa Password
+# Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.bytestorm.warungpos)
+appId: com.bytestorm.warungpos
+---
+- launchApp
+# 1. Negative Test: Klik Masuk saat email & password kosong
+- tapOn:
+    id: "btn-auth-submit"
+- assertVisible: "Email dan password wajib diisi."
+# 2. Negative Test (DEF-013): Input format email tidak valid harus ditolak di klien
+- tapOn:
+    id: "input-auth-email"
+- inputText: "bukan-email"
+- tapOn:
+    id: "input-auth-password"
+- inputText: "123456"
+- tapOn:
+    id: "btn-auth-submit"
+- assertVisible: "Format email tidak valid."
+# 3. Uji Toggle Mata Password (Lihat / Sembunyikan Password)
+- tapOn:
+    id: "btn-toggle-password"
+- tapOn:
+    id: "btn-toggle-password"
+# 4. Uji Mode Lupa Password -> Kembali ke Masuk
+- tapOn:
+    id: "btn-forgot-password"
+- assertVisible: "Kembali ke Masuk"
+- tapOn:
+    id: "btn-forgot-password"
+# 5. Positive Test: Login akun Owner valid ke Supabase Cloud
+- tapOn:
+    id: "input-auth-email"
+- eraseText: 30
+- inputText: "owner@deepos6.id"
+- tapOn:
+    id: "input-auth-password"
+- eraseText: 30
+- inputText: "DeePOS2026!"
+- tapOn:
+    id: "btn-auth-submit"
+- assertVisible: "Kasir"

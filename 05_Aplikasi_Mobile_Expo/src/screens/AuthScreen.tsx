@@ -54,11 +54,17 @@ export const AuthScreen: React.FC = () => {
   const isPostAuthOnboarding = Boolean(session && !store);
   const [onboardingTab, setOnboardingTab] = useState<'owner' | 'staff'>('owner');
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
   const handleLogin = async () => {
     setErrorMsg('');
     setInfoMsg('');
     if (!email.trim() || !password) {
       setErrorMsg('Email dan password wajib diisi.');
+      return;
+    }
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setErrorMsg('Format email tidak valid.');
       return;
     }
     const res = await signInWithEmail(email, password);
@@ -72,6 +78,10 @@ export const AuthScreen: React.FC = () => {
     setInfoMsg('');
     if (!email.trim()) {
       setErrorMsg('Masukkan email akun Anda terlebih dahulu.');
+      return;
+    }
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setErrorMsg('Format email tidak valid.');
       return;
     }
     const res = await resetPassword(email);
@@ -88,7 +98,7 @@ export const AuthScreen: React.FC = () => {
   const handleRegisterOwner = async () => {
     setErrorMsg('');
     setInfoMsg('');
-    if (!email.trim() || password.length < 6) {
+    if (!EMAIL_REGEX.test(email.trim()) || password.length < 6) {
       setErrorMsg('Masukkan email valid dan password minimal 6 karakter.');
       return;
     }
@@ -121,7 +131,7 @@ export const AuthScreen: React.FC = () => {
   const handleJoinStaff = async () => {
     setErrorMsg('');
     setInfoMsg('');
-    if (!email.trim() || password.length < 6) {
+    if (!EMAIL_REGEX.test(email.trim()) || password.length < 6) {
       setErrorMsg('Masukkan email valid dan password minimal 6 karakter.');
       return;
     }
@@ -372,6 +382,7 @@ export const AuthScreen: React.FC = () => {
             )}
 
             <Pressable
+              testID="btn-auth-submit"
               onPress={handleCompleteOnboarding}
               disabled={isLoading}
               style={[styles.primaryBtn, { backgroundColor: theme.accent }]}
@@ -451,6 +462,7 @@ export const AuthScreen: React.FC = () => {
             <View style={styles.form}>
               <Text style={[styles.label, { color: theme.textSecondary }]}>Email</Text>
               <TextInput
+                testID="input-auth-email"
                 style={[
                   styles.input,
                   {
@@ -472,6 +484,7 @@ export const AuthScreen: React.FC = () => {
                   <Text style={[styles.label, { color: theme.textSecondary }]}>Password</Text>
                   <View style={styles.passwordWrapper}>
                     <TextInput
+                      testID="input-auth-password"
                       style={[
                         styles.input,
                         styles.passwordInput,
@@ -490,6 +503,7 @@ export const AuthScreen: React.FC = () => {
                       placeholderTextColor={theme.textMuted}
                     />
                     <Pressable
+                      testID="btn-toggle-password"
                       onPress={() => setShowPassword((prev) => !prev)}
                       style={styles.eyeToggleBtn}
                       hitSlop={8}
@@ -513,6 +527,7 @@ export const AuthScreen: React.FC = () => {
                     </Text>
                   ) : null}
                   <Pressable
+                    testID="btn-forgot-password"
                     onPress={() => {
                       setIsForgotMode((prev) => !prev);
                       setErrorMsg('');
@@ -654,6 +669,7 @@ export const AuthScreen: React.FC = () => {
             </View>
 
             <Pressable
+              testID="btn-auth-submit"
               onPress={
                 mode === 'login'
                   ? isForgotMode

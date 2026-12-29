@@ -811,6 +811,12 @@ export const usePosStore = create<PosState>()(
       },
 
       updateProduct: async (storeId, productId, updates) => {
+        if (updates.name !== undefined && !updates.name.trim()) {
+          return { success: false, message: 'Nama menu wajib diisi' };
+        }
+        if (updates.price !== undefined && (isNaN(updates.price) || updates.price <= 0)) {
+          return { success: false, message: 'Harga menu harus > 0' };
+        }
         const payload: Record<string, any> = {};
         if (updates.name !== undefined) payload.name = updates.name.trim();
         if (updates.categoryId !== undefined) payload.category_id = updates.categoryId;

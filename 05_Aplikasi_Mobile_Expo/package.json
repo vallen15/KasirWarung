@@ -41,7 +41,9 @@
     "@babel/core": "^7.25.2",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
+    "@types/react-test-renderer": "^19.3.1",
     "jest": "~30.5.2",
+    "react-test-renderer": "19.3.0",
     "ts-jest": "^29.4.15",
     "typescript": "~6.0.3"
   },
