@@ -2,9 +2,45 @@
 # Target APK: DeePOS Kasir Warung & Resto (05_Aplikasi_Mobile_Expo -> com.ti23a2.DeePosKasir)
 appId: com.ti23a2.DeePosKasir
 ---
-- launchApp:
-    clearState: true
+# Jalankan tanpa clearState agar tidak ditolak proteksi CLEAR_APP_USER_DATA di HP Android asli via USB
+- launchApp
+- extendedWaitUntil:
+    visible: "Lupa Password\\?|Ganti Staf atau Keluar|Layar Terkunci.*|Lengkapi Akses Warung"
+    timeout: 45000
+# Jika aplikasi di HP masih dalam kondisi login / terkunci PIN, keluar dulu agar tes dimulai dari layar Login
+- runFlow:
+    when:
+      visible: "Ganti Staf atau Keluar"
+    commands:
+      - tapOn: "Ganti Staf atau Keluar"
+      - tapOn: "Sign Out"
+      - extendedWaitUntil:
+          visible: "Lupa Password\\?"
+          timeout: 20000
+- runFlow:
+    when:
+      visible: "Layar Terkunci.*"
+    commands:
+      - scrollUntilVisible:
+          element: "Keluar Akun \\(Sign Out\\)"
+          direction: DOWN
+      - tapOn: "Keluar Akun \\(Sign Out\\)"
+      - extendedWaitUntil:
+          visible: "Lupa Password\\?"
+          timeout: 20000
+- runFlow:
+    when:
+      visible: "Lengkapi Akses Warung"
+    commands:
+      - tapOn: "Keluar"
+      - extendedWaitUntil:
+          visible: "Lupa Password\\?"
+          timeout: 20000
 # 1. Negative Test: Klik Masuk saat email & password kosong
+- scrollUntilVisible:
+    element:
+      id: "btn-auth-submit"
+    direction: DOWN
 - tapOn:
     id: "btn-auth-submit"
 - assertVisible: "Email dan password wajib diisi."
@@ -23,6 +59,10 @@ appId: com.ti23a2.DeePosKasir
 - tapOn:
     id: "android:id/input_method_nav_back"
     optional: true
+- scrollUntilVisible:
+    element:
+      id: "btn-auth-submit"
+    direction: DOWN
 - tapOn:
     id: "btn-auth-submit"
 - assertVisible: "Format email tidak valid."
@@ -54,6 +94,10 @@ appId: com.ti23a2.DeePosKasir
 - tapOn:
     id: "android:id/input_method_nav_back"
     optional: true
+- scrollUntilVisible:
+    element:
+      id: "btn-auth-submit"
+    direction: DOWN
 - tapOn:
     id: "btn-auth-submit"
 - extendedWaitUntil:
